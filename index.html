@@ -436,6 +436,16 @@ const BITOLAS = [["½\"",.08],["¾\"",.10],["1\"",.13],["1 ½\"",.16],["2\"",.21
  ["Viga H 4\" x 4\"",.60],["Viga H 5\" x 5\"",.75],["Viga H 6\" x 6\"",.90],["Viga U 3\" x 1 1/2\"",.32],["Viga U 4\" x 1 5/8\"",.38],["Viga U 6\" x 2\"",.56],["Viga U 8\" x 2 1/4\"",.68],["Viga U 10\" x 2 5/8\"",.84],["Viga U 12\" x 3\"",.96],["Viga U 15\" x 3 3/8\"",1.15],
  ["Cantoneira 2 1/2\" x 2 1/2\"",.25],["Cantoneira 3\" x 3\"",.30],["Cantoneira 4\" x 4\"",.41],["Cantoneira 5\" x 5\"",.51],["Cantoneira 6\" x 6\"",.61],["Cantoneira 8\" x 8\"",.81],["Cantoneira 3 1/2\" x 2 1/2\"",.30],["Cantoneira 4\" x 3\"",.36],["Cantoneira 4\" x 3 1/2\"",.38],["Cantoneira 5\" x 3 1/2\"",.43],["Cantoneira 6\" x 4\"",.51],["Cantoneira 7\" x 4\"",.56],["Cantoneira 8\" x 4\"",.61]];
 const M2M = Object.fromEntries(BITOLAS);
+/* tubos de aço carbono – ASME B36.10: [DN, DE (mm), {SCH: espessura (mm)}] */
+const TUBO_DE=[["½\"",21.3,{40:2.77,80:3.73,160:4.78}],["¾\"",26.7,{40:2.87,80:3.91,160:5.56}],["1\"",33.4,{40:3.38,80:4.55,160:6.35}],["1 ¼\"",42.2,{40:3.56,80:4.85}],["1 ½\"",48.3,{40:3.68,80:5.08,160:7.14}],
+  ["2\"",60.3,{10:2.77,40:3.91,80:5.54,160:8.74}],["2 ½\"",73.0,{40:5.16,80:7.01}],["3\"",88.9,{10:3.05,40:5.49,80:7.62,160:11.13}],["4\"",114.3,{10:3.05,40:6.02,80:8.56,160:13.49}],["6\"",168.3,{10:3.40,40:7.11,80:10.97,160:18.26}],
+  ["8\"",219.1,{10:3.76,20:6.35,30:7.04,40:8.18,80:12.70}],["10\"",273.1,{10:4.19,20:6.35,30:7.80,40:9.27,XS:12.70,80:15.09}],["12\"",323.9,{10:4.57,20:6.35,STD:9.53,40:10.31,XS:12.70,80:17.48}],
+  ["14\"",355.6,{10:6.35,20:7.92,STD:9.53,40:11.13,XS:12.70}],["16\"",406.4,{10:6.35,20:7.92,STD:9.53,40:12.70}],["18\"",457.2,{10:6.35,20:7.92,STD:9.53,XS:12.70,40:14.27}],["20\"",508.0,{10:6.35,STD:9.53,XS:12.70,40:15.09}],["24\"",609.6,{10:6.35,STD:9.53,XS:12.70,40:17.48}]];
+const ACO=7850;
+const TUBOS_SCH=TUBO_DE.flatMap(([dn,de,sch])=>Object.entries(sch).sort((x,y)=>x[1]-y[1]).map(([k,t])=>[dn+" SCH "+k,de,t]));
+const TSCH=Object.fromEntries(TUBOS_SCH.map(x=>[x[0],x]));
+const kgmTubo=(de,t)=>ACO*PI/4*((de/1000)**2-((de-2*t)/1000)**2);
+const deDN=v=>{ const n=typeof v==="number"?v:numE(v); if(n==null) return null; const r=TUBO_DE.find(([dn])=>{ const m=dn.replace(/"/,"").replace(" ¼",".25").replace(" ½",".5").replace("½","0.5").replace("¾","0.75"); return Math.abs(parseFloat(m)-n)<1e-6; }); return r?r[1]:n*25.4; };
 const METODOS = [["",1,"Não informado (preço cheio)"],["robo",1,"Robotizado / remoto"],["conv",0.7,"Convencional (−30%)"]];
 const LOTE_TIPOS = ["","Substituição","Sobreposição","Instalação","Remoção"];
 
@@ -504,6 +514,8 @@ const FORMAS = {
   volDir:["Volume informado (m³, explicar a origem)",1,"a","direto","m3"],
   pesoPerfil:["Peso por perfil (comprimento × kg/m)",1,"ab","ret","kg"],
   pesoDir:["Peso informado (kg, explicar a origem)",1,"a","direto","kg"],
+  pesoTubo:["Tubo por peso – diâmetro e SCH (C × kg/m, ASME B36.10)",1,"a","ptubo","kg"],
+  pesoTuboE:["Tubo por peso – diâmetro e espessura (C × 7850 × π/4 × (DE² − DI²))",1,"abc","ptuboE","kg"],
 };
 const JORNADA=8.8;
 const TMC = {
@@ -513,6 +525,7 @@ const TMC = {
   diaria:{rev:true,n:"Diárias de equipamentos e serviços",d:"PTA, gerador, bomba, guindaste (por período), topografia e caminhão vácuo (por horas ÷ jornada de 8,8 h).",f:["diaria","diasQ","horas"],lab:{a:"Início / horas / nº de dias",b:"Fim / jornada (h)",q:"Qtd de equipamentos"},modelo:[["","diaria"]]},
   estrutura:{rev:true,n:"Escadas, plataformas e guarda-corpos (pintura m²)",d:"Escada +10% (face superior) e +30% (face inferior), guarda-corpo C × h ÷ 2, grelha × 3.",f:["escSup","escInf","gcReto","gcCirc","grelha","platInf","piso","ret","perfil","direto"],lab:{a:"Comprimento ou DN (m)",b:"Largura ou altura (m)",bit:"Perfil",q:"Qtd"},modelo:[["Escada – face superior","escSup"],["Escada – face inferior","escInf"],["Corrimão / guarda-corpo","gcReto"],["Plataforma (grelha)","grelha"]]},
   peso:{n:"Estruturas por peso (kg)",d:"Item 1.76: escadas, plataformas, guarda-corpos, serpentina e ancoragem medidos em kg. Na coluna “Etapa cobrada” escolha a etapa (ex.: 60% · Remoção + Preparação e fabricação).",f:["pesoDir","pesoPerfil"],lab:{a:"Peso (kg) ou comprimento (m)",b:"kg/m do perfil",q:"Qtd de peças"},modelo:[["Peso conforme desenho / lista de material","pesoDir"]]},
+  tubPeso:{rev:true,n:"Substituição de tubulação por peso (kg)",d:"Peso = comprimento × peso por metro do tubo (aço carbono, 7.850 kg/m³). Escolha diâmetro e SCH (diâmetro externo e espessura da ASME B36.10) ou informe a espessura em mm. Atenção: o diâmetro externo real só é igual ao nominal a partir de 14\" (6\" = 168,3 mm, não 152,4 mm). Na coluna “Etapa cobrada” escolha a etapa do item, se houver.",f:["pesoTubo","pesoTuboE","pesoDir"],lab:{a:"Comprimento (m)",b:"Diâmetro (pol)",c:"Espessura (mm)",bit:"Diâmetro × SCH",q:"Qtd"},modelo:[["Linha (identificação / documento)","pesoTubo"]]},
   rocada:{rev:true,n:"Capina e roçagem – m²",d:"Item 1.139 (Anexo 1, 5.19.6): medido por m² de área roçada. Informe a área total e a % cobrada neste BM e anexe a imagem/print da área (sai centralizada na seção 2). Se quiser demonstrar a área: bacia do dique = C × L − π × D² ÷ 4; talude = comprimento × √(altura² + base²).",f:["areaPct","bacia","talude","ret","faixa","coroa","circ","tri","trap","direto"],lab:{a:"Área total (m²) / C / D",b:"% cobrada / L / altura",c:"D do tanque / base do talude (m)",q:"Qtd"},modelo:[["Área total de capina e roçagem (conforme imagem)","areaPct"]]},
   print:{rev:true,n:"MC geral print (print do cálculo)",d:"O cálculo vai como imagem (print) na seção 2, centralizado no PDF e no Excel. Lance a quantidade de cada item numa linha “Área / quantidade informada” e marque o item; o restante da MC é preenchido normalmente.",f:["direto","volDir","pesoDir","hsDir","diasQ","un"],lab:{a:"Quantidade (conforme print)",q:"Qtd"},modelo:[["Conforme print do cálculo","direto"]]},
   geral:{rev:true,n:"Geral – todas as formas",d:"Todas as formas de cálculo disponíveis.",f:Object.keys(FORMAS),lab:{a:"Dim. 1 (C / D / B)",b:"Dim. 2 (L / h / d)",c:"Dim. 3 (altura h)",bit:"Bitola / perfil",q:"Qtd"},modelo:[]},
@@ -532,7 +545,7 @@ const usaDemao = it => !!PPU[it] && /demão/i.test(PPU[it].c||"");
 const BASE_UN = {"Diária":"Por diária","Hs":"Por hora","m²":"Área única","un":"Por unidade","m³":"Por m³","kg":"Por kg","Kg":"Por kg","m":"Por metro","Vb":"Verba","Cj":"Por conjunto","cent":"Por cento"};
 const baseMed = it => PPU[it] ? (BASE_UN[PPU[it].u]||"Não se aplica") : "";
 function tituloDemao(itens){ const v=itens.filter(it=>PPU[it]); const d=v.filter(usaDemao).length; return !v.length||d===v.length ? "Demãos" : d===0 ? "Base de medição" : "Demãos / base"; }
-const usaCampo = (tp,k) => tp.f.some(f=>FORMAS[f][2].includes(k)) || (k==="bit" && tp.f.some(f=>FORMAS[f][3]==="bit"));
+const usaCampo = (tp,k) => tp.f.some(f=>FORMAS[f][2].includes(k)) || (k==="bit" && tp.f.some(f=>/^(bit|ptubo)$/.test(FORMAS[f][3])));
 /* números com conta: "32,44+2*(3,30+0,40)" */
 const ehConta = v => typeof v==="string" && /[+*/×xX÷()\[\]{}π^²³]|\d\s*-|−/.test(v.trim().replace(/^[-−]/,""));
 function contaJS(v){ let s=String(v).trim().replace(/[\[{]/g,"(").replace(/[\]}]/g,")").replace(/²/g,"^2").replace(/³/g,"^3").replace(/π|pi/gi,"(3.1416)").replace(/[×xX]/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/\^/g,"**").replace(/\s/g,"");
@@ -551,7 +564,7 @@ function formaDe(e){ return FORMAS[e.tipo] ? e.tipo : null; }
 function baseElem(e){
   const k=formaDe(e); if(!k) return null; const F=FORMAS[k], A=numE(e.a)||0, B=numE(e.b)||0, C=numE(e.c)||0;
   switch(F[3]){ case "direto": return A; case "ret": return A*B; case "tri": return A*B/2; case "trap": return (A+B)/2*C; case "cil": return PI*A*B; case "bacia": return A*B-PI*C*C/4; case "apct": return A*B/100; case "talude": return A*Math.sqrt(B*B+C*C); case "pesc": return PI*A*0.0254*B;
-    case "circ": return PI*A*A/4; case "coroa": return PI*(A*A-B*B)/4; case "raios": return PI*(A*A-B*B); case "bit": return A*(M2M[e.bit]||0);
+    case "circ": return PI*A*A/4; case "coroa": return PI*(A*A-B*B)/4; case "raios": return PI*(A*A-B*B); case "bit": return A*(M2M[e.bit]||0); case "ptubo": { const x=TSCH[e.bit]; return x?A*kgmTubo(x[1],x[2]):0; } case "ptuboE": { const de=deDN(e.b); return de&&C?A*kgmTubo(de,C):0; }
     case "retoque": return 0.15; case "diaria": return dias(e.a,e.b)||0; case "dias": return A||0;
     case "horas": return A/(B||JORNADA); case "vret": return A*B*C; case "vcil": return PI*A*A/4*C; case "vfaixa": return PI*A*B*C; default: return 1; }
 }
@@ -638,6 +651,8 @@ function textoElem(e){
   switch(F[3]){ case "direto": s=F[4]==="hs"?"Total de horas informado":a; break; case "ret": s=NOMES[k]?NOMES[k][0]+" "+a+" × "+NOMES[k][1]+" "+b:a+" × "+b; break; case "tri": s=a+" × "+b+" ÷ 2"; break; case "trap": s="("+a+" + "+b+") ÷ 2 × "+c; break;
     case "cil": s=NOMES[k]?NOMES[k][0]+" "+a+" × "+NOMES[k][1]+" "+b+" × π "+fmt(PI,4):"π × "+a+" × "+b; break; case "circ": s="DN "+a+" × DN "+a+" × π "+fmt(PI,4)+" ÷ 4"; break; case "coroa": s="(DN "+a+"² − d "+b+"²) × π "+fmt(PI,4)+" ÷ 4"; break; case "raios": s="π × ("+a+"² − "+b+"²)"; break;
     case "apct": s="Área total "+a+" m² × "+(ehConta(e.b)?b:fmt(B||0,(B||0)%1?2:0))+"% (cobrado)"; break;
+    case "ptubo": { const x=TSCH[e.bit]; s=x?`${e.bit} – DE ${fmt(x[1],1)} mm, esp. ${fmt(x[2],2)} mm: 7850 × π/4 × (${fmt(x[1]/1000,4)}² − ${fmt((x[1]-2*x[2])/1000,4)}²) = ${fmt(kgmTubo(x[1],x[2]),2)} kg/m × C ${a} m`:"escolha o diâmetro e SCH"; break; }
+    case "ptuboE": { const de=deDN(e.b); s=de&&C?`Ø ${ehConta(e.b)?b:fmt(B||0,(B||0)%1?2:0)}" – DE ${fmt(de,1)} mm, esp. ${c} mm: 7850 × π/4 × (${fmt(de/1000,4)}² − ${fmt((de-2*C)/1000,4)}²) = ${fmt(kgmTubo(de,C),2)} kg/m × C ${a} m`:"informe diâmetro e espessura"; break; }
     case "bacia": s="C "+a+" × L "+b+" − (D "+c+"² × π "+fmt(PI,4)+" ÷ 4)"; break;
     case "talude": s="C "+a+" × √(ALT "+b+"² + BASE "+c+"²) = "+a+" × "+fmt(Math.sqrt((B||0)**2+(C||0)**2),3); break;
     case "pesc": s="DN "+(ehConta(e.a)?a:fmt(A||0,(A||0)%1?2:0))+"\" × 0,0254 = "+fmt(A*0.0254,4)+" m × π "+fmt(PI,4)+" × ALT "+b; break;
@@ -778,9 +793,10 @@ const nomeForma=e=>(e.fnome||"").trim()||nomeFormaPad(formaDe(e));
 function linhaMem(e,k,tp){ const h=linhaMem0(e,k,tp); if(!e.gen) return h;
   return h.replace(/^<tr>/,'<tr class="gen">').replace(/<input (?![^>]*(?:type="checkbox"|data-livre))/g,'<input disabled ').replace(/<select /g,'<select disabled ').replace(/<input type="checkbox"/g,'<input type="checkbox" disabled').replace(/<button class="ghost" data-del-el="\d+"[^>]*>✕<\/button>/,'<span class="hint" title="Linha montada pelo Quadro dos anéis. Altere na grade.">grade</span>'); }
 function linhaMem0(e,k,tp){
-  const k0=formaDe(e), F=k0?FORMAS[k0]:null, usa=c=> F && (c==="bit" ? F[3]==="bit" : F[2].includes(c));
+  const k0=formaDe(e), F=k0?FORMAS[k0]:null, usa=c=> F && (c==="bit" ? /^(bit|ptubo)$/.test(F[3]) : F[2].includes(c));
   const lista=[...tp.f]; if(k0 && !lista.includes(k0)) lista.push(k0);
   const cel=([c])=>{ if(!usa(c)) return `<td class="na">—</td>`;
+    if(c==="bit" && k0==="pesoTubo") return `<td><select id="e${k}_bit" data-el="${k}" data-f="bit">${'<option value="">—</option>'+TUBOS_SCH.map(b=>opt(b[0],b[0]+" ("+fmt(kgmTubo(b[1],b[2]),2)+" kg/m)",e.bit)).join("")}</select></td>`;
     if(c==="bit"){ const L=k0==="tubo"?TUBOS:k0==="perfil"?PERFIS:BITOLAS; return `<td><select id="e${k}_bit" data-el="${k}" data-f="bit">${'<option value="">—</option>'+L.map(b=>opt(b[0],b[0]+" ("+fmt(b[1],2)+" m²/m)",e.bit)).join("")}</select></td>`; }
     if(F[3]==="diaria") return `<td><input type="date" id="e${k}_${c}" data-el="${k}" data-f="${c}" value="${esc(e[c])}"></td>`;
     return `<td><input id="e${k}_${c}" class="num" data-el="${k}" data-f="${c}" inputmode="decimal" value="${esc(e[c])}"></td>`; };
@@ -1636,9 +1652,9 @@ async function folhaMC(wb, nome, m){
       for(let k=0;k<nl;k++) ws.getRow(r+k).height=15;
       ws.addImage(id,{tl:{col:c0+x/px[c0],row:r-1+0.25},ext:{width:w,height:h}}); r+=nl; } }
   const hl=k=>abXL((usaCampo(tp,k)?(tp.lab[k]||{a:"DIM. 1",b:"DIM. 2",c:"DIM. 3",bit:"BITOLA / PERFIL"}[k]):"—").toUpperCase()).replace("(M)","(m)");
-  const els0=m.elems.filter(e=>formaDe(e)), semFG=!els0.some(e=>{ const Fm=FORMAS[formaDe(e)]; return Fm[3]==="bit"||Fm[2].includes("c"); });
+  const els0=m.elems.filter(e=>formaDe(e)), semFG=!els0.some(e=>{ const Fm=FORMAS[formaDe(e)]; return /^(bit|ptubo|ptuboE)$/.test(Fm[3])||Fm[2].includes("c"); });
   const CD=L.length<6?C(12+L.length):"R", CDm=CD==="R"?null:"R", CINZA={type:"pattern",pattern:"solid",fgColor:{argb:"FFEDEDED"}};
-  head(r,[["A","Nº"],["B","DESCRIÇÃO DO ELEMENTO / ORIGEM"],["C","FORMA DE CÁLCULO (Anexo 1, f)"],["D",hl("a")],["E",hl("b")],...(semFG?[["F","—","G"]]:[["F",usaCampo(tp,"bit")?hl("bit"):hl("c")],["G","m²/m"]]),["H",abXL((tp.lab.q||"QTD").toUpperCase())],["I","FATOR"],["J","% CONSID."],["K","RESULTADO"]]);
+  head(r,[["A","Nº"],["B","DESCRIÇÃO DO ELEMENTO / ORIGEM"],["C","FORMA DE CÁLCULO (Anexo 1, f)"],["D",hl("a")],["E",hl("b")],...(semFG?[["F","—","G"]]:[["F",usaCampo(tp,"bit")?hl("bit"):hl("c")],["G",els0.some(e=>/^ptubo/.test(FORMAS[formaDe(e)][3]))?"kg/m":"m²/m"]]),["H",abXL((tp.lab.q||"QTD").toUpperCase())],["I","FATOR"],["J","% CONSID."],["K","RESULTADO"]]);
   L.forEach((l,k)=>put(C(12+k)+r,l.item,{fill:AZ,w:1,b:1,sz:8,h:"center"})); put(CD+r,"CÁLCULO DEMONSTRADO",{m:CDm&&CDm+r,fill:AZ,w:1,b:1,sz:8,h:"center"});
   const M0=r+1; const els=m.elems.map((e,k)=>({e,k,v:c.el[k]})).filter(x=>formaDe(x.e));
   const dimXL=(raw,usa)=>{ if(!usa) return null; if(ehConta(raw)){ const f=contaXL(raw); return f?F(f,numE(raw)):numE(raw); } return numE(raw)??0; };
@@ -1647,10 +1663,11 @@ async function folhaMC(wb, nome, m){
     if(kind==="diaria"){ put("D"+rr,dataISO(e.a),{fill:INP,h:"center",f:"dd/mm/yyyy"}); put("E"+rr,dataISO(e.b),{fill:INP,h:"center",f:"dd/mm/yyyy"}); }
     else { put("D"+rr,dimXL(e.a,u("a")),{fill:u("a")?INP:null,h:"right",f:"#,##0.00##"}); put("E"+rr,kind==="horas"&&numE(e.b)==null?JORNADA:dimXL(e.b,u("b")),{fill:u("b")?INP:null,h:"right",f:"#,##0.00##"}); }
     if(semFG) put("F"+rr,null,{m:"G"+rr,fill:CINZA});
-    else { if(kind==="bit") put("F"+rr,e.bit||null,{fill:INP,sz:8,h:"center"}); else put("F"+rr,dimXL(e.c,u("c")),{fill:u("c")?INP:null,h:"right",f:"#,##0.00##"});
-    put("G"+rr,kind==="bit"?(M2M[e.bit]||0):null,{h:"center",f:"0.00"}); }
+    else { if(kind==="bit"||kind==="ptubo") put("F"+rr,e.bit||null,{fill:INP,sz:8,h:"center"}); else put("F"+rr,dimXL(e.c,u("c")),{fill:u("c")?INP:null,h:"right",f:"#,##0.00##"});
+    const xt=kind==="ptubo"?TSCH[e.bit]:null, deE=kind==="ptuboE"?deDN(e.b):null;
+    put("G"+rr,kind==="bit"?(M2M[e.bit]||0):xt?F(`${ACO}*${PI}/4*(${+(xt[1]/1000).toFixed(5)}^2-${+((xt[1]-2*xt[2])/1000).toFixed(5)}^2)`,kgmTubo(xt[1],xt[2])):deE?F(`${ACO}*${PI}/4*((${deE}/1000)^2-((${deE}-2*F${rr})/1000)^2)`,kgmTubo(deE,numE(e.c)||0)):null,{h:"center",f:"0.00"}); }
     put("H"+rr,ehConta(e.qtd)&&contaXL(e.qtd)?F(contaXL(e.qtd),numE(e.qtd)):(numE(e.qtd)??1),{fill:INP,h:"center",f:"#,##0.##"}); put("I"+rr,kind==="cil"?PI*Fm[1]:Fm[1],{h:"center",f:kind==="cil"?"0.0000":"0.00"}); put("J"+rr,(numE(e.pct)??100)/100,{fill:INP,h:"center",f:"0%"});
-    const base={direto:`D${rr}`,ret:`D${rr}*E${rr}`,tri:`D${rr}*E${rr}/2`,trap:`(D${rr}+E${rr})/2*F${rr}`,cil:`D${rr}*E${rr}`,pesc:`${PI}*D${rr}*0.0254*E${rr}`,apct:`D${rr}*E${rr}/100`,bacia:`(D${rr}*E${rr}-${PI}*F${rr}^2/4)`,talude:`D${rr}*SQRT(E${rr}^2+F${rr}^2)`,circ:`${PI}*D${rr}^2/4`,coroa:`${PI}*(D${rr}^2-E${rr}^2)/4`,raios:`${PI}*(D${rr}^2-E${rr}^2)`,bit:`D${rr}*G${rr}`,retoque:"0.15",diaria:`(E${rr}-D${rr}+1)`,dias:`D${rr}`,un:"1",horas:`D${rr}/E${rr}`,vret:`D${rr}*E${rr}*F${rr}`,vcil:`${PI}*D${rr}^2/4*F${rr}`,vfaixa:`${PI}*D${rr}*E${rr}*F${rr}`}[kind];
+    const base={direto:`D${rr}`,ret:`D${rr}*E${rr}`,tri:`D${rr}*E${rr}/2`,trap:`(D${rr}+E${rr})/2*F${rr}`,cil:`D${rr}*E${rr}`,pesc:`${PI}*D${rr}*0.0254*E${rr}`,apct:`D${rr}*E${rr}/100`,bacia:`(D${rr}*E${rr}-${PI}*F${rr}^2/4)`,talude:`D${rr}*SQRT(E${rr}^2+F${rr}^2)`,circ:`${PI}*D${rr}^2/4`,coroa:`${PI}*(D${rr}^2-E${rr}^2)/4`,raios:`${PI}*(D${rr}^2-E${rr}^2)`,bit:`D${rr}*G${rr}`,ptubo:`D${rr}*G${rr}`,ptuboE:`D${rr}*G${rr}`,retoque:"0.15",diaria:`(E${rr}-D${rr}+1)`,dias:`D${rr}`,un:"1",horas:`D${rr}/E${rr}`,vret:`D${rr}*E${rr}*F${rr}`,vcil:`${PI}*D${rr}^2/4*F${rr}`,vfaixa:`${PI}*D${rr}*E${rr}*F${rr}`}[kind];
     put("K"+rr,F(`ROUND(${base}*I${rr}*H${rr}*J${rr}${etParse(e.et)?"*"+etFator(e):""},3)`,x.v),{h:"right",f:"#,##0.000",b:1});
     L.forEach((l,k)=>put(C(12+k)+rr,e.fl[l.i]?fm(e,l.i):null,{fill:INP,h:"center",b:1,f:'[=1]"x";0"×"'}));
     const tx=textoElem(e); put(CD+rr,tx,{m:CDm&&CDm+rr,sz:8}); ws.getRow(rr).height=altL(Math.max(nLin(e.desc,W[1]),nLin(FN,W[2]),nLin(tx,larg(CD,"R")))); });
