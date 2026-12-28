@@ -534,6 +534,7 @@ const TMC = {
   civil:{rev:true,n:"Rota de fuga, minidique, muros e muretas",d:"Faixas no perímetro do tanque (π × D × largura), acessos e paredes. Na largura dá para somar: 0,4+2,15+0,4.",f:["faixa","ret","raios","trap","tri","cil","direto"],lab:{a:"C / D / B (m)",b:"Largura / d / b (m)",c:"Altura h (m)",q:"Qtd"},modelo:[["Rota de fuga no perímetro do tanque","faixa"],["Acesso à rota de fuga","ret"],["Parede interna","faixa"],["Parede externa","faixa"],["Faixa amarela","faixa"]]},
   teto:{rev:true,n:"Teto, fundo, lençol e contraventamento",d:"Círculo (π × D² ÷ 4), coroa entre dois diâmetros (flutuador = teto − lençol) e face inferior +30%.",f:["circ","coroa","coroaInf","coroaSup","rim","pescoco","ret","direto","cil"],lab:{a:"Diâmetro D (m)",b:"Diâmetro interno d / altura (m)",q:"Qtd"},modelo:[["Teto / fundo (círculo)","circ"],["Flutuador (coroa: teto − lençol)","coroa"],["Contraventamento – face inferior","coroaInf"]]},
   tubulacao:{rev:true,n:"Tubulação e suportes",d:"Linhas pelo comprimento × m²/m do diâmetro e suportes pelo perfil.",f:["tubo","tuboG","perfil","direto"],lab:{a:"Comprimento (m)",bit:"Diâmetro / perfil",q:"Qtd de peças"},modelo:[["Linha","tubo"],["Suporte","perfil"]]},
+  tag:{rev:true,n:"Pintura de TAG e logotipo BR (unidade)",d:"Itens 1.126 (pintura de uma unidade de identificação de TAG) e 1.125 (pintura de uma unidade de logotipo BR): medidos por unidade executada, com serviços, equipamentos e materiais incluídos. Lance uma linha por TAG ou logotipo, com a identificação e o local (ex.: costado lado norte), e marque o item. Anexe uma foto de cada um na seção de fotos.",f:["un"],itens:["1.126","1.125"],lab:{q:"Quantidade (un)"},modelo:[["TAG – identificação do equipamento (local)","un",{qtd:"1",fl:[true,false,false,false,false,false]}],["Logotipo BR – (local)","un",{qtd:"1",fl:[false,true,false,false,false,false]}]]},
   unidade:{rev:true,n:"Unidades (BV, PL, TH, drenos, agitadores, peças)",d:"Itens medidos por unidade: abertura de BV/PL, teste hidrostático, drenos flexíveis, agitadores, bocais, TAG.",f:["un"],lab:{q:"Quantidade"},modelo:[["","un"]]},
 };
 const FORMA_ANTIGA = {"Valor direto (área/qtd já calculada)":"direto","Retângulo (A × B)":"ret","Cilindro / perímetro (π × D × h)":"cil","Círculo – fundo/teto (π × D² ÷ 4)":"circ",
@@ -980,7 +981,8 @@ function opcoesFormas(lista,sel){ const ord=lista.slice().sort((x,y)=>FORMAS[x][
 function memVazia(m){ return m.elems.every(e=>!e.desc && !e.a && !e.b && !e.c && !e.qtd); }
 function aplicaModelo(m){ const tp=tipoMC(m); if(!memVazia(m)) return;
   const comp=(f,it)=>{ const P=PPU[it]; if(!P) return false; const k=FORMAS[f][3], g=FORMAS[f][4]; if(g) return g==="m3"?P.u==="m³":g==="kg"?/^kg$/i.test(P.u):g==="dia"?P.u==="Diária":g==="hs"?/^hs?$/i.test(P.u):false; return k==="diaria"||k==="dias" ? P.u==="Diária" : k==="un" ? !["m²","m","Diária"].includes(P.u) : ["m²","m"].includes(P.u); };
-  m.elems=(tp.modelo.length?tp.modelo:[["",tp.f[0]]]).map(([d,f,o])=>Object.assign(novoElem(f),o||{},{desc:d,fl:m.itens.map(it=>comp(f,it.item))})); }
+  if(tp.itens&&m.itens.every(it=>!it.item)) tp.itens.forEach((c,i)=>{ if(m.itens[i]) m.itens[i].item=c; });
+  m.elems=(tp.modelo.length?tp.modelo:[["",tp.f[0]]]).map(([d,f,o])=>Object.assign(novoElem(f),{desc:d,fl:m.itens.map(it=>comp(f,it.item))},o||{})); }
 
 /* ---------- indicadores do topo e índice das seções ---------- */
 function kpis(){ const el=document.getElementById("kpis"); if(!el) return;
