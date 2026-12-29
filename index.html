@@ -318,6 +318,14 @@ aside .mclist{background:var(--panel);border:1px solid var(--line);border-radius
 .mcrow.fin .tq,.mcrow.samc .tq{font-weight:700;color:#fff;padding:0 6px;border-radius:4px;background:#2e9e57}
 .mcrow.samc .tq{background:#2f6fd6}
 .finbar.ok.samc{background:#e6eefb;border-color:#2f6fd6;color:#1d4f9e}
+.finbar.ok.apr{background:#efe7fb;border-color:#7b3fc4;color:#5a2d91}
+.aprbt{background:#7b3fc4!important;color:#fff!important;border-color:#7b3fc4!important}
+.mcrow.apr{background:#efe7fb;box-shadow:inset 3px 0 0 #7b3fc4}
+.mcrow.apr.on{background:#e2d4f7;box-shadow:inset 3px 0 0 #7b3fc4,0 0 0 2px #7b3fc4}
+.mcrow.apr .n{color:#5a2d91}
+.tag.apr{background:#7b3fc4;color:#fff}
+.listtot{font-size:12px;line-height:1.5;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:var(--chip)}
+.listtot b{font-weight:700}.listtot .a{color:#7b3fc4}
 button.samcbt{background:#2f6fd6;border-color:#2f6fd6;color:#fff}
 .finbar.ok button{margin-left:0}
 .finbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:9px;background:var(--chip)}
@@ -411,6 +419,7 @@ input[readonly],.ro{background:transparent;border-color:transparent;box-shadow:n
       <label class="f" style="flex:1">BM<select id="fBM"></select></label>
       <label class="f" style="flex:1">Tanque<select id="fTQ"></select></label>
     </div>
+    <div class="listtot" id="listTot" hidden></div>
     <div class="mclist" id="list"><div class="empty">Carregando as MCs salvas…</div></div>
     <label class="f oriw">Página do Excel<select class="selOri"><option value="portrait">Vertical (em pé)</option><option value="landscape">Horizontal (deitada)</option></select></label>
     <div class="dlrow"><small>Baixar</small>
@@ -779,9 +788,11 @@ function renderList(){ kpis(); if(window.mcEspaco) try{ window.mcEspaco(espacoUs
   if(filtroTQ&&!tqs.includes(filtroTQ)) filtroTQ=null;
   $("#fTQ").innerHTML='<option value="">Todos</option>'+tqs.map(t=>opt(t,t,filtroTQ)).join("");
   const ids=idsFiltrados();
+  { const el=$("#listTot"); if(el){ const ms=ids.map(i=>MCS[i]); if(!ms.length) el.hidden=true; else { const sm=f=>r2(ms.filter(f).reduce((a,m)=>a+calcMC(m).total,0));
+      el.hidden=false; el.innerHTML=`<b class="a">Aprovado ${brl(sm(m=>m.apr))}</b> · Aguardando aprovação ${brl(sm(m=>m.fin&&!m.apr))} · Em andamento ${brl(sm(m=>!m.fin))}`; } } }
   if(!ids.length){ $("#list").innerHTML=`<div class="empty">${Object.keys(MCS).length?(filtroTQ?"Nenhuma MC deste tanque neste BM.":"Nenhuma MC neste BM."):"Nenhuma MC salva ainda. Toque em <b>+ Nova MC</b> para montar a primeira."}</div>`; return; }
   $("#list").innerHTML=ids.map(id=>{ const m=MCS[id]; const c=calcMC(m);
-    return `<button class="mcrow ${id===curId?"on":""} ${m.fin?(m.samc?"samc":"fin"):(m.pend||m.pendOn?"pend":"")}" data-id="${id}"${!m.fin&&m.pend?` title="Pendência: ${esc(m.pend)}"`:""}><span class="n">${esc(m.mc||"MC sem nº")}</span><span class="t"><span class="tq">${esc(m.tanque)}</span> · BM-${String(m.bm).padStart(3,"0")}${m.exemplo?' <span class="tag">exemplo</span>':""}</span><span class="v">${m.fin?(m.samc?'<span class="tag samc">✓ anexada no SAMC</span>':'<span class="tag fin">✓ finalizada</span>'):(m.pend||m.pendOn?'<span class="tag pend">⚠ pendência</span>':'<span class="tag">em andamento</span>')}<span class="val">${brl(c.total)}</span></span><span class="s" title="${esc(m.servico||"")}">${esc(m.servico||"sem serviço")}</span></button>`; }).join("");
+    return `<button class="mcrow ${id===curId?"on":""} ${m.fin?(m.apr?"apr":m.samc?"samc":"fin"):(m.pend||m.pendOn?"pend":"")}" data-id="${id}"${!m.fin&&m.pend?` title="Pendência: ${esc(m.pend)}"`:""}><span class="n">${esc(m.mc||"MC sem nº")}</span><span class="t"><span class="tq">${esc(m.tanque)}</span> · BM-${String(m.bm).padStart(3,"0")}${m.exemplo?' <span class="tag">exemplo</span>':""}</span><span class="v">${m.fin?(m.apr?`<span class="tag apr">✓ aprovada${m.aprEm?" "+esc(m.aprEm.slice(0,5)):""}</span>`:m.samc?'<span class="tag samc">✓ anexada no SAMC</span>':'<span class="tag fin">✓ finalizada</span>'):(m.pend||m.pendOn?'<span class="tag pend">⚠ pendência</span>':'<span class="tag">em andamento</span>')}<span class="val">${brl(c.total)}</span></span><span class="s" title="${esc(m.servico||"")}">${esc(m.servico||"sem serviço")}</span></button>`; }).join("");
 }
 $("#list").addEventListener("click",e=>{ const b=e.target.closest(".mcrow"); if(b) abrir(b.dataset.id); });
 $("#fBM").addEventListener("change",e=>{ filtroBM=e.target.value?+e.target.value:null; renderList(); });
@@ -1016,7 +1027,8 @@ function renderEditor(){
   const m=cur, [ini,fim]=periodo(m.bm), tp=tipoMC(m);
   ed.innerHTML=`
   <section class="blk"><h2><span class="num">MC</span> Cabeçalho <small>${esc(OBJETO)}</small></h2>
-    ${m.fin?`<div class="finbar ok${m.samc?" samc":""}"><b>${m.samc?`✓ MC anexada no SAMC${m.samcEm?" em "+esc(m.samcEm):""}`:`✓ MC finalizada${m.finEm?" em "+esc(m.finEm):""}`}</b><span class="trava">🔒 Dados bloqueados. Para editar, desmarque a MC como finalizada.</span><div class="acts">${m.samc?`<button id="bSamc">Desmarcar SAMC</button>`:`<button id="bSamc" class="samcbt" title="Marque depois de anexar a MC no SAMC. Ela fica azul na lista.">Anexada no SAMC</button>`}<button id="bFin">Desmarcar finalizada</button></div></div>`
+    ${m.fin&&m.apr?`<div class="finbar ok apr"><b>✓ MC aprovada${m.aprEm?" em "+esc(m.aprEm):""}</b><span class="trava">🔒 Dados bloqueados. Entra como APROVADA no controle da medição.</span><div class="acts"><button id="bApr">Desmarcar aprovada</button></div></div>`
+    :m.fin?`<div class="finbar ok${m.samc?" samc":""}"><b>${m.samc?`✓ MC anexada no SAMC${m.samcEm?" em "+esc(m.samcEm):""}`:`✓ MC finalizada${m.finEm?" em "+esc(m.finEm):""}`}</b><span class="trava">🔒 Dados bloqueados. Para editar, desmarque a MC como finalizada.</span><div class="acts"><button id="bApr" class="aprbt" title="Marque quando a fiscalização aprovar a MC. Ela fica roxa na lista e entra como aprovada no controle.">✓ Aprovada pela fiscalização</button>${m.samc?`<button id="bSamc">Desmarcar SAMC</button>`:`<button id="bSamc" class="samcbt" title="Marque depois de anexar a MC no SAMC. Ela fica azul na lista.">Anexada no SAMC</button>`}<button id="bFin">Desmarcar finalizada</button></div></div>`
       :`<div class="finbar"><span>Quando terminar de conferir esta MC, marque como finalizada. Ela fica verde na lista de MCs.</span><div class="acts"><button id="bPend" class="pendbt">${m.pendOn||m.pend?"✕ Remover pendência":"⚠ Pendência"}</button><button id="bFin" class="finok">✓ Marcar MC como finalizada</button></div>
         ${m.pendOn||m.pend?`<div class="pendbox"><b>⚠ O que falta nesta MC</b><textarea id="h_pend" data-k="pend" placeholder="Ex.: falta foto do anel 3, conferir área do teto com a fiscalização…">${esc(m.pend||"")}</textarea><span class="trava">🔒 Os dados da MC ficam bloqueados enquanto houver pendência. Para editar, clique em Remover pendência.</span></div>`:""}</div>`}
     <div class="grid">
@@ -1090,7 +1102,7 @@ function renderEditor(){
   renderEtapas(); renderFotos(); renderPrints(); updateOut(); syncOri(); navSecoes(); aplicaTrava();
 }
 const travada=m=>!!(m&&(m.fin||m.pendOn||m.pend));
-const LIVRES=new Set(["bFin","bSamc","bPend","h_pend","bXls","bPdf","bDup","bProx"]);
+const LIVRES=new Set(["bFin","bSamc","bApr","bPend","h_pend","bXls","bPdf","bDup","bProx"]);
 function aplicaTrava(){ const ed=$("#ed"); if(!ed) return; const tv=travada(cur); ed.classList.toggle("travada",tv); if(!tv) return;
   ed.querySelectorAll("input,select,textarea,button").forEach(n=>{ if(LIVRES.has(n.id)||n.classList.contains("selOri")) return; n.disabled=true; }); }
 function renderEtapas(){
@@ -1202,10 +1214,11 @@ ED.addEventListener("click",async e=>{
   else if(t.id==="bXls"){ await baixar([cur], nomeArq(cur)); }
   else if(t.id==="bPdf"){ await baixarPDF([cur], nomeArq(cur).replace(/\.xlsx$/,".pdf")); }
   else if(t.id==="bPend"){ if(cur.pendOn||cur.pend){ if(cur.pend&&!confirm("Apagar a pendência anotada nesta MC?")) return; delete cur.pendOn; delete cur.pend; salvar(); renderEditor(); renderList(); toast("Pendência removida"); } else { cur.pendOn=true; salvar(); renderEditor(); renderList(); const n=document.getElementById("h_pend"); if(n) n.focus(); } }
+  else if(t.id==="bApr"){ if(cur.apr){ delete cur.apr; delete cur.aprEm; } else { cur.apr=true; cur.aprEm=new Date().toLocaleDateString("pt-BR"); } salvar(); renderEditor(); renderList(); toast(cur.apr?"MC marcada como aprovada":"Aprovação removida"); }
   else if(t.id==="bSamc"){ if(cur.samc){ delete cur.samc; delete cur.samcEm; } else { cur.samc=true; cur.samcEm=new Date().toLocaleDateString("pt-BR"); } salvar(); renderEditor(); renderList(); toast(cur.samc?"MC marcada como anexada no SAMC":"Marcação do SAMC removida"); }
-  else if(t.id==="bFin"){ if(cur.fin){ delete cur.fin; delete cur.finEm; delete cur.samc; delete cur.samcEm; } else { cur.fin=true; cur.finEm=new Date().toLocaleDateString("pt-BR"); } salvar(); renderEditor(); renderList(); toast(cur.fin?"MC marcada como finalizada":"MC voltou para em andamento"); }
-  else if(t.id==="bDup"){ const c=normaliza(JSON.parse(JSON.stringify(cur))); c.mc=(cur.mc||"MC")+" (cópia)"; delete c.exemplo; delete c.fin; delete c.finEm; delete c.samc; delete c.samcEm; delete c.pend; delete c.pendOn; curId=null; cur=c; renderEditor(); salvar(); toast("Cópia criada"); }
-  else if(t.id==="bProx"){ const calc=calcMC(cur); const c=normaliza(JSON.parse(JSON.stringify(cur))); c.bm=cur.bm+1; delete c.exemplo; delete c.fin; delete c.finEm; delete c.samc; delete c.samcEm; delete c.pend; delete c.pendOn;
+  else if(t.id==="bFin"){ if(cur.fin){ delete cur.fin; delete cur.finEm; delete cur.samc; delete cur.samcEm; delete cur.apr; delete cur.aprEm; } else { cur.fin=true; cur.finEm=new Date().toLocaleDateString("pt-BR"); } salvar(); renderEditor(); renderList(); toast(cur.fin?"MC marcada como finalizada":"MC voltou para em andamento"); }
+  else if(t.id==="bDup"){ const c=normaliza(JSON.parse(JSON.stringify(cur))); c.mc=(cur.mc||"MC")+" (cópia)"; delete c.exemplo; delete c.fin; delete c.finEm; delete c.samc; delete c.samcEm; delete c.apr; delete c.aprEm; delete c.pend; delete c.pendOn; curId=null; cur=c; renderEditor(); salvar(); toast("Cópia criada"); }
+  else if(t.id==="bProx"){ const calc=calcMC(cur); const c=normaliza(JSON.parse(JSON.stringify(cur))); c.bm=cur.bm+1; delete c.exemplo; delete c.fin; delete c.finEm; delete c.samc; delete c.samcEm; delete c.apr; delete c.aprEm; delete c.pend; delete c.pendOn;
     c.quadro=c.quadro.map((q,i)=>({ant:calc.linhas[i]?String(calc.linhas[i].acum).replace(".",","):"",pct:"",man:""})); c.fotos=[];
     curId=null; cur=c; filtroBM=c.bm; renderEditor(); salvar(); toast(`MC copiada para o BM-${String(c.bm).padStart(3,"0")} com o acumulado atualizado`); }
   else if(t.id==="bDel"){ $("#delBox").innerHTML=`<span>Excluir esta MC de vez?</span><button id="bDelSim">Sim, excluir</button><button id="bDelNao">Cancelar</button>`; }
@@ -1295,7 +1308,7 @@ $("#bCtrl").addEventListener("click",()=>{
   const bm=filtroBM, todas=Object.values(MCS).filter(m=>m.bm===bm), fin=todas.filter(m=>m.fin), falta=todas.length-fin.length;
   const tot=r2(fin.reduce((s,m)=>s+calcMC(m).total,0));
   const d=dialogo(`<h3>Controle da medição · ${bmTxt(bm)} (${mesBM(bm)})</h3>
-    <p>Gera a planilha com o resumo dos itens, o controle por RO e a lista de MCs. Entram só as MCs marcadas como finalizadas.</p>
+    <p>Gera a planilha com o resumo dos itens, o controle por RO, a lista de MCs e o acumulado dos BMs (aprovado, aguardando aprovação e não finalizado). Nas abas do BM entram só as MCs finalizadas.</p>
     <div class="resumo"><b>${fin.length}</b> MC(s) finalizada(s), somando <b>${brl(tot)}</b> (P0).${falta?`<br><b>${falta}</b> MC(s) ainda não finalizada(s): ficam de fora e aparecem na aba FALTAM FINALIZAR.`:""}</div>
     <div class="lin"><label class="f">Reajuste do mês (%)<input id="dRj" inputmode="decimal" placeholder="ex.: 6,74" value="${esc(lsGet("mc_reaj_"+bm)||"")}"></label></div>
     <p>O reajuste muda a cada mês. Ele vai para uma célula amarela da aba RO(SAMC) e pode ser trocado lá depois; o total P1 recalcula sozinho.</p>
@@ -1378,7 +1391,7 @@ async function baixarControle(bm, rjPct){
   titulo(C,"G",`CONTROLE DAS MCs · ${bmTxt(bm)} · ${MES}`,SUB);
   cab(C,3,["MC","TQ","NOME","SITUAÇÃO","SAMC","OBS","VALOR"]);
   let c=4; fin.forEach(m=>{ put(C,c,1,mcTxt(m),{h:"center",b:1}); put(C,c,2,tagDe(m),{h:"center"}); put(C,c,3,String(m.servico||"").toUpperCase(),{wrap:true});
-    put(C,c,4,"FINALIZADA"+(m.finEm?" em "+m.finEm:""),{h:"center"}); put(C,c,5,m.samc?"ANEXADO":null,{fill:INP,h:"center",lista:"ANEXADO,A ANEXAR"}); put(C,c,6,null,{fill:INP,wrap:true});
+    put(C,c,4,m.apr?"APROVADA"+(m.aprEm?" em "+m.aprEm:""):"FINALIZADA"+(m.finEm?" em "+m.finEm:""),{h:"center",fill:m.apr?fill("FFEFE7FB"):undefined}); put(C,c,5,m.samc?"ANEXADO":null,{fill:INP,h:"center",lista:"ANEXADO,A ANEXAR"}); put(C,c,6,null,{fill:INP,wrap:true});
     put(C,c,7,F(`SUMIFS(${rg("H")},${rg("J")},A${c},${rg("C")},B${c})`,calcMC(m).total),{h:"right",f:"#,##0.00;[Red]-#,##0.00"}); c++; });
   for(let k=1;k<=7;k++) put(C,c,k,null,{fill:TOT,b:1}); C.getCell(c,3).value=`TOTAL · ${fin.length} MC(s)`; C.getCell(c,7).value=F(`SUM(G4:G${Math.max(4,c-1)})`,P0); C.getCell(c,7).numFmt="#,##0.00";
 
@@ -1389,6 +1402,34 @@ async function baixarControle(bm, rjPct){
   let p=4; pend.forEach(m=>{ const pe=m.pend||m.pendOn; put(P,p,1,mcTxt(m),{h:"center",b:1}); put(P,p,2,tagDe(m),{h:"center"}); put(P,p,3,String(m.servico||"").toUpperCase(),{wrap:true});
     put(P,p,4,pe?"COM PENDÊNCIA":"EM ANDAMENTO",{h:"center",fill:pe?ALE:undefined}); put(P,p,5,m.pend||null,{wrap:true}); put(P,p,6,calcMC(m).total,{h:"right",f:"#,##0.00"}); p++; });
   if(!pend.length){ P.mergeCells("A4:F4"); put(P,4,1,"Todas as MCs deste BM estão finalizadas.",{}); }
+
+  /* ACUMULADO DOS BMs: uma linha por BM salvo no site, até o BM do controle */
+  const A=nova("ACUMULADO DOS BMs",[11,16,9,17,11,17,17,17,17,12]);
+  titulo(A,"J",`ACUMULADO DAS MEDIÇÕES · CONTRATO ${CONTRATO} · até ${bmTxt(bm)}`,"Uma linha por BM salvo no site. Aprovado = MCs marcadas \"Aprovada\" no site. Reajuste (amarelo) pode ser trocado aqui; para BM que não está no site, use as linhas amarelas no fim.");
+  cab(A,3,["BM","MÊS","Nº MCs","MEDIDO P0","REAJUSTE","MEDIDO P1","APROVADO P1","AGUARDANDO APROVAÇÃO P1","NÃO FINALIZADO P1","% APROVADO"]);
+  const bmsA=[...new Set(Object.values(MCS).map(m=>m.bm))].filter(b=>b<=bm).sort((a,b)=>a-b);
+  let a=4; const APR=fill("FFEFE7FB");
+  const linhaA=(rot,mes,n,p0,ap0,ag0,nf0,rj,manual)=>{ put(A,a,1,rot,{h:"center",b:1,fill:manual?INP:undefined}); put(A,a,2,mes,{h:"center",fill:manual?INP:undefined}); put(A,a,3,n,{h:"center",fill:manual?INP:undefined});
+    put(A,a,4,p0,{h:"right",f:"#,##0.00",fill:manual?INP:undefined}); put(A,a,5,rj,{h:"right",f:"0.00%",fill:INP});
+    put(A,a,6,F(`ROUND(D${a}*(1+E${a}),2)`,r2((p0||0)*(1+(rj||0)))),{h:"right",f:"#,##0.00"});
+    if(manual){ put(A,a,7,null,{h:"right",f:"#,##0.00",fill:INP,b:1}); put(A,a,8,F(`F${a}-G${a}-I${a}`,0),{h:"right",f:"#,##0.00"}); put(A,a,9,null,{h:"right",f:"#,##0.00",fill:INP}); }
+    else{ put(A,a,7,F(`ROUND(${ap0}*(1+E${a}),2)`,r2(ap0*(1+(rj||0)))),{h:"right",f:"#,##0.00",b:1,fill:APR}); put(A,a,8,F(`ROUND(${ag0}*(1+E${a}),2)`,r2(ag0*(1+(rj||0)))),{h:"right",f:"#,##0.00"}); put(A,a,9,F(`ROUND(${nf0}*(1+E${a}),2)`,r2(nf0*(1+(rj||0)))),{h:"right",f:"#,##0.00"}); }
+    put(A,a,10,F(`IF(F${a}=0,0,G${a}/F${a})`,0),{h:"right",f:"0.0%"}); a++; };
+  bmsA.forEach(b=>{ const ms=Object.values(MCS).filter(m=>m.bm===b), sm=f=>r2(ms.filter(f).reduce((x,m)=>x+calcMC(m).total,0));
+    const rjs=b===bm?rjPct:num(String(lsGet("mc_reaj_"+b)||"").replace("%","")); const rj=rjs==null||isNaN(rjs)?0:rjs/100;
+    linhaA(bmTxt(b),mesBM(b),ms.length,sm(()=>true),sm(m=>m.fin&&m.apr),sm(m=>m.fin&&!m.apr),sm(m=>!m.fin),rj,false); });
+  const A0=4; for(let k=0;k<3;k++) linhaA("",null,null,null,0,0,0,0,true); const A1=a-1;
+  for(let k=1;k<=10;k++) put(A,a,k,null,{fill:TOT,b:1}); A.getCell(a,1).value="TOTAL";
+  [3,4,6,7,8,9].forEach(k=>{ const L=String.fromCharCode(64+k); A.getCell(a,k).value=F(`SUM(${L}${A0}:${L}${A1})`); A.getCell(a,k).numFmt=k===3?"0":"#,##0.00"; A.getCell(a,k).alignment={horizontal:k===3?"center":"right"}; });
+  A.getCell(a,10).value=F(`IF(F${a}=0,0,G${a}/F${a})`); A.getCell(a,10).numFmt="0.0%"; const AT=a;
+  let b2=a+2; A.mergeCells(`A${b2}:C${b2}`); put(A,b2,1,"SITUAÇÃO DO CONTRATO",{b:1,h:"center",fill:fill("FFDDEBF7")}); put(A,b2,4,null,{fill:fill("FFDDEBF7")});
+  const sc=[["Valor contratual (serviços)",184448770.25,true],["Medido acumulado P0",F(`D${AT}`)],["% do contrato medido",F(`IF(D${b2+1}=0,0,D${b2+2}/D${b2+1})`)],["Saldo contratual P0",F(`D${b2+1}-D${b2+2}`)]];
+  sc.forEach(([t,v,inp],i)=>{ const rr=b2+1+i; A.mergeCells(`A${rr}:C${rr}`); put(A,rr,1,t,{b:1,fill:i===3?TOT:undefined}); put(A,rr,4,v,{h:"right",f:i===2?"0.00%":"#,##0.00",fill:inp?INP:i===3?TOT:undefined,b:i===3}); });
+  A.mergeCells(`F${b2}:H${b2}`); put(A,b2,6,`${bmTxt(bm)} · PARCIAL`,{b:1,h:"center",fill:fill("FFDDEBF7")}); put(A,b2,9,null,{fill:fill("FFDDEBF7")});
+  const rB=4+bmsA.indexOf(bm), nB=s=>Object.values(MCS).filter(m=>m.bm===bm&&s(m)).length;
+  [[`Aprovado (${nB(m=>m.fin&&m.apr)} MC(s))`,`G${rB}`],[`Aguardando aprovação (${nB(m=>m.fin&&!m.apr)} MC(s))`,`H${rB}`],[`Não finalizado (${nB(m=>!m.fin)} MC(s))`,`I${rB}`],["Total do BM P1",`F${rB}`]].forEach(([t,f],i)=>{ const rr=b2+1+i; A.mergeCells(`F${rr}:H${rr}`); put(A,rr,6,t,{b:1,fill:i===3?TOT:i===0?APR:undefined}); put(A,rr,9,F(f),{h:"right",f:"#,##0.00",b:i===0||i===3,fill:i===3?TOT:i===0?APR:undefined}); });
+  A.getCell(b2+6,1).value="O valor contratual (amarelo) vem do Anexo 2 (total dos serviços); troque se houver aditivo. O reajuste de BMs anteriores é o que foi digitado ao gerar o controle de cada BM (0% se nunca foi digitado).";
+  A.getCell(b2+6,1).font={name:"Arial",size:9,italic:true,color:{argb:"FF595959"}};
 
   folhaPPU(wb);
   const buf=await wb.xlsx.writeBuffer();
