@@ -189,6 +189,7 @@ aside{display:flex;flex-direction:column;gap:10px;min-width:0}
 .mcrow .v{grid-column:1/-1;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;line-height:1.4}
 .mcrow .v .val{font-weight:600;color:var(--ink,inherit)}
 .mcrow .s{grid-column:1/-1;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cvf{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.cvf small{font-size:11px;color:var(--muted)}
 .tag{font-size:11px;font-family:var(--f-mono);background:var(--chip);border-radius:4px;padding:1px 6px;color:var(--muted)}
 .empty{border:1px dashed var(--line);border-radius:8px;padding:16px;color:var(--muted)}
 main{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -611,7 +612,7 @@ const TETO_MODELOS={completo:["lencol","rim","camisa","flut","rimExt","contrav"]
 function novaLinhaTeto(tipo){ return {tipo,desc:"",a:"",b:"",bit:"",qtd:"",d:["","","","","",""]}; }
 function novoTeto(mod){ return {dnT:"",dnL:"",hR:"",dnRE:"",linhas:TETO_MODELOS[mod].map(novaLinhaTeto)}; }
 function novaGrade(){ return {dn:"",h:"",n:"",linhas:[novaLinhaAnel("anel")]}; }
-function novaLinhaAnel(tipo){ return {tipo,desc:"",qtd:"",alt:"",area:"",larg:"",d:["","","","","",""]}; }
+function novaLinhaAnel(tipo){ return {tipo,desc:"",qtd:"",alt:"",area:"",a:"",b:"",d:["","","","","",""]}; }
 function novoElem(tipo=""){ return {desc:"",tipo,a:"",b:"",c:"",bit:"",qtd:"",pct:"",et:"",fl:[false,false,false,false,false,false]}; }
 function novoLote(){ return {desc:"",tipo:"",area:"",bms:["","","","",""]}; }
 function normaliza(m){ const n=novaMC(m.bm||23); const o=Object.assign(n,m);
@@ -845,8 +846,8 @@ function geraGrade(m){
   if(m.tipoMC==="estrutura"||m.tipoMC==="tubulacao"){ const TT=m.tipoMC==="tubulacao"?TUB_TIPOS:ESC_TIPOS; if(gradeUsada(m)) g.linhas.forEach(l=>{ const vs=m.itens.map((_,i)=>demGrade(m,l,i)); const mx=Math.max(0,...vs); const T=TT[l.tipo];
       if(mx>0) T.fs.forEach(([f,suf])=>{ const e=Object.assign(novoElem(f),{desc:(l.desc||(T.nm&&T.nm(l))||T.n)+suf,a:l.a,b:f==="direto"||T.bits?"":l.b,bit:T.bits?l.bit||"":"",qtd:l.qtd||"1"}); e.fl=vs.map(v=>v>=1); if(mx>1) e.dm=vs.slice(); e.gen=true; ger.push(e); }); }); }
   else if(gradeUsada(m)) g.linhas.forEach(l=>{ const vs=m.itens.map((_,i)=>demGrade(m,l,i)); const mx=Math.max(0,...vs); const T=teto?QT[l.tipo]:null;
-    if(mx>0&&!teto&&l.tipo==="contrav"){ const nm=l.desc||"Contraventamento", L=String(l.larg||"").trim(), de=g.dn&&L?`${g.dn}+2*${L}`:"";
-      [["coroaSup"," – face superior"],["coroaInf"," – face inferior (+30%)"]].forEach(([f,suf])=>{ const e=Object.assign(novoElem(f),{desc:nm+suf,a:de,b:g.dn,qtd:l.qtd||"1"}); e.fl=vs.map(v=>v>=1); if(mx>1) e.dm=vs.slice(); e.gen=true; ger.push(e); }); return; }
+    if(mx>0&&!teto&&l.tipo==="contrav"){ const nm=l.desc||"Contraventamento", de=l.a||"", di=l.b||g.dn;
+      [["coroaSup"," – face superior"],["coroaInf"," – face inferior (+30%)"]].forEach(([f,suf])=>{ const e=Object.assign(novoElem(f),{desc:nm+suf,a:de,b:di,qtd:l.qtd||"1"}); e.fl=vs.map(v=>v>=1); if(mx>1) e.dm=vs.slice(); e.gen=true; ger.push(e); }); return; }
     if(mx>0){ const nome=(l.desc||(teto?T.n:l.tipo==="anel"?"Anel":"Área extra"));
       const e=teto ? Object.assign(novoElem(T.f),{desc:nome,a:l.a||(T.da?T.da(g):""),b:T.f==="circ"||T.f==="direto"?"":(l.b||(T.db?T.db(g):"")),qtd:l.qtd||"1"})
         : l.tipo==="anel" ? Object.assign(novoElem("anel"),{desc:nome,a:g.dn,b:l.alt||(g.h&&g.n?g.h+"/"+g.n:""),qtd:l.qtd||"1"})
@@ -951,9 +952,9 @@ function htmlGrade(m){
       <label class="f">Nº de anéis${inp("an_n",'data-anh="n"',g.n,"6")}</label></div>
     <p class="hint" id="o_angr">${tot?`Área total = DN ${fmt(D,2)} × ALT ${fmt(H,2)} × π ${fmt(PI,4)} = <b>${fmt(tot,3)} m²</b>`+(N?` · por anel = ${fmt(tot,3)} ÷ ${fmt(N,0)} = <b>${fmt(tot/N,3)} m²</b> (altura do anel ${fmt(H/N,4)} m)`:""):"Informe DN e altura total para ver a área."}</p>
     ${its.length?`<div class="tblw" style="margin-top:8px"><table><thead><tr><th>Anéis / área</th><th class="r">Nº de anéis ou área (m²)</th><th class="r">Altura do anel (m)</th>${its.map(([it])=>`<th class="c">${esc(it.item)}<br><small>${usaDemao(it.item)?"nº de demãos":"marque os anéis"}</small></th>`).join("")}<th></th></tr></thead><tbody>
-    ${g.linhas.map((l,r)=>`<tr><td><input id="an${r}_desc" data-an="${r}" data-f="desc" value="${esc(l.desc)}" placeholder="${l.tipo==="anel"?"Ex.: 1º ao 5º anel":l.tipo==="contrav"?"Contraventamento":"Ex.: ZTAs (levantamento)"}" style="min-width:190px"></td>
-      <td>${l.tipo==="anel"?inp(`an${r}_qtd`,`data-an="${r}" data-f="qtd"`,l.qtd,"1"):l.tipo==="contrav"?inp(`an${r}_larg`,`data-an="${r}" data-f="larg" title="Largura da chapa do contraventamento"`,l.larg,"largura (m)"):inp(`an${r}_area`,`data-an="${r}" data-f="area"`,l.area,"m²")}</td>
-      <td>${l.tipo==="anel"?inp(`an${r}_alt`,`data-an="${r}" data-f="alt"`,l.alt,H&&N?fmt(H/N,4):"total ÷ nº"):l.tipo==="contrav"?`<span class="hint">${(()=>{ const L=numE(l.larg); return D&&L?`DN ext. = ${fmt(D,2)} + 2 × ${fmt(L,2)} = ${fmt(D+2*L,2)} m · sup. ${fmt(PI*((D+2*L)**2-D*D)/4,3)} m² · inf. (+30%) ${fmt(1.3*PI*((D+2*L)**2-D*D)/4,3)} m²`:"DN ext. = DN + 2 × largura"; })()}</span>`:`<span class="hint">área informada</span>`}</td>
+    ${g.linhas.map((l,r)=>`<tr><td><input id="an${r}_desc" data-an="${r}" data-f="desc" value="${esc(l.desc)}" placeholder="${l.tipo==="anel"?"Ex.: 1º ao 5º anel":l.tipo==="contrav"?"Contraventamento":"Ex.: ZTAs (levantamento)"}" style="min-width:190px">${l.tipo==="contrav"?`<div class="hint" style="margin-top:4px">${(()=>{ const A=numE(l.a), B=numE(l.b)??D; return A&&B?`(${fmt(A,2)}² − ${fmt(B,2)}²) × π ÷ 4 → sup. <b>${fmt(PI*(A*A-B*B)/4,3)} m²</b> · inf. +30% <b>${fmt(1.3*PI*(A*A-B*B)/4,3)} m²</b>`:"(DN ext² − d int²) × π ÷ 4 · face inferior +30%"; })()}</div>`:""}</td>
+      <td>${l.tipo==="anel"?inp(`an${r}_qtd`,`data-an="${r}" data-f="qtd"`,l.qtd,"1"):l.tipo==="contrav"?`<div class="cvf"><small>DN externo (m)</small>`+inp(`an${r}_a`,`data-an="${r}" data-f="a" title="DN externo do contraventamento"`,l.a,"DN externo")+`</div>`:inp(`an${r}_area`,`data-an="${r}" data-f="area"`,l.area,"m²")}</td>
+      <td>${l.tipo==="anel"?inp(`an${r}_alt`,`data-an="${r}" data-f="alt"`,l.alt,H&&N?fmt(H/N,4):"total ÷ nº"):l.tipo==="contrav"?`<div class="cvf"><small>d interno (m)</small>`+inp(`an${r}_b`,`data-an="${r}" data-f="b" title="d interno do contraventamento (em branco = DN do tanque)"`,l.b,g.dn||"d interno")+`</div>`:`<span class="hint">área informada</span>`}</td>
       ${its.map(([it,i])=>`<td class="c">${usaDemao(it.item)?inp(`an${r}_d${i}`,`data-an="${r}" data-ad="${i}"`,l.d[i],"–","sm num"):`<input type="checkbox" id="an${r}_d${i}" data-an="${r}" data-ad="${i}" ${parseInt(l.d[i])>0?"checked":""} aria-label="Esta linha entra no item ${esc(it.item)}">`}</td>`).join("")}
       <td><button class="ghost" data-del-an="${r}" aria-label="Remover linha da grade">✕</button></td></tr>`).join("")}
     </tbody></table></div>
