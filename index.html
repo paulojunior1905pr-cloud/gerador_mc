@@ -1344,7 +1344,7 @@ function desenhaResumo(bm,R){
   const colsP=[["TANQUE / EQUIPAMENTO · AINDA NÃO APROVADOS",420,"l"],["RO",200,"c"],["SITUAÇÃO",240,"c"],["VALOR P1 (R$)",272,"r"]];
   let cols=colsA;
   const cv=document.createElement("canvas"), x=cv.getContext("2d"), cut=(t,w,f)=>{ x.font=f; t=String(t||""); if(x.measureText(t).width<=w) return t; while(t&&x.measureText(t+"…").width>w) t=t.slice(0,-1); return t+"…"; };
-  const HH=64, BX=6*RH, TH=34, tabH=n=>TH+Math.max(1,n)*RH+RH, H=HH+16+BX+24+tabH(aprs.length)+24+tabH(pends.length)+24;
+  const HH=64, BX=5*RH, TH=34, tabH=n=>TH+Math.max(1,n)*RH+RH, H=HH+16+BX+24+tabH(aprs.length)+24+tabH(pends.length)+24;
   cv.width=W*S; cv.height=H*S; x.scale(S,S);
   x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.fillStyle="#1F4E78"; x.fillRect(0,0,W,HH);
   x.fillStyle="#fff"; x.font="bold 24px "+FT; x.textAlign="left"; x.fillText(`RESUMO PARCIAL · ${bmTxt(bm)} (${mesBM(bm)})`,M,34);
@@ -1352,11 +1352,11 @@ function desenhaResumo(bm,R){
   let y=HH+16; const larg=W-2*M, bw=larg;
   x.fillStyle="#1F4E78"; x.fillRect(M,y,bw,RH); x.fillStyle="#fff"; x.font="bold 13px "+FT; x.textAlign="left"; x.fillText(`${bmTxt(bm)} · reajuste ${fmt(A.rj*100,2)}%`,M+PAD,y+20);
   x.textAlign="right"; x.fillText("P0 (sem reajuste)",M+bw-240,y+20); x.fillText("P1 (com reajuste)",M+bw-PAD,y+20); y+=RH;
-  [["Aprovado",A.ap/k,A.ap,"#efe7fb","#5a2d91",1],["Aguardando aprovação",A.ag/k,A.ag],["Não finalizado",A.nf/k,A.nf],["% aprovado do BM",null,fmt(A.pct*100,1)+"%"],["Total do BM",A.p0,A.p1,"#E2EFDA",null,1]].forEach(([r,v0,v1,bg,cor,bd])=>{
+  [["Aprovado",A.ap/k,A.ap,"#efe7fb","#5a2d91",1],["Aguardando aprovação",A.ag/k,A.ag],["% aprovado do BM",null,fmt(A.pct*100,1)+"%"],["Total do BM",A.p0,A.p1,"#E2EFDA",null,1]].forEach(([r,v0,v1,bg,cor,bd])=>{
     if(bg){ x.fillStyle=bg; x.fillRect(M,y,bw,RH); } x.fillStyle=cor||"#14212e"; x.font=(bd?"bold ":"")+"14px "+FT; x.textAlign="left"; x.fillText(r,M+PAD,y+20); x.textAlign="right";
     if(v0!=null) x.fillText(brl(r2(v0)),M+bw-240,y+20); x.fillText(typeof v1==="string"?v1:brl(v1),M+bw-PAD,y+20);
     y+=RH; x.strokeStyle="#c9d3de"; x.lineWidth=1; x.beginPath(); x.moveTo(M,y+.5); x.lineTo(M+bw,y+.5); x.stroke(); });
-  y+=RH; x.strokeStyle="#9fb1c4"; x.strokeRect(M+.5,HH+16.5,bw-1,6*RH-1);
+  y+=RH; x.strokeStyle="#9fb1c4"; x.strokeRect(M+.5,HH+16.5,bw-1,5*RH-1);
   y=HH+16+BX+24; let cx;
   const cel=(t,i,yy,font,cor)=>{ const [,w,a]=cols[i]; x.font=font; x.fillStyle=cor||"#14212e"; x.textAlign=a==="c"?"center":a==="r"?"right":"left"; x.fillText(cut(t,w-2*PAD,font),a==="c"?cx+w/2:a==="r"?cx+w-PAD:cx+PAD,yy); cx+=w; };
   const tabela=(cs,lista,vazio,linha,total,corH)=>{ cols=cs; const y0=y;
