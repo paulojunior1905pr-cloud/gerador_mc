@@ -1331,11 +1331,14 @@ function resumoAcum(bm,rjPct){
   return {lin,tot,atual:lin.find(l=>l.b===bm)}; }
 function desenhaResumo(bm,R){
   const S=1.5, W=1180, M=24, FT="Arial, Helvetica, sans-serif", PAD=8, RH=30, A=R.atual||{p0:0,rj:0,ap:0,ag:0,nf:0,p1:0,nAp:0,nAg:0,nNf:0,pct:0}, k=1+A.rj;
-  const G={}; Object.values(MCS).filter(m=>m.bm===bm&&m.fin&&m.apr).forEach(m=>{ const t=tagDe(m)||"SEM TANQUE"; const g=G[t]||(G[t]={t,v:0,ro:[]}); g.v=r2(g.v+calcMC(m).total*k); const ro=roDe(m); if(!g.ro.includes(ro)) g.ro.push(ro); });
-  const mcs=Object.values(G).sort((a,b)=>a.t.localeCompare(b.t,"pt-BR",{numeric:true}));
-  const cols=[["TANQUE / EQUIPAMENTO",420,"l"],["RO",300,"c"],["VALOR APROVADO P1 (R$)",412,"r"]];
+  const agrupa=f=>{ const G={}; Object.values(MCS).filter(m=>m.bm===bm&&f(m)).forEach(m=>{ const t=tagDe(m)||"SEM TANQUE"; const g=G[t]||(G[t]={t,v:0,ro:[],ag:false,nf:false}); g.v=r2(g.v+calcMC(m).total*k); const ro=roDe(m); if(!g.ro.includes(ro)) g.ro.push(ro); if(m.fin) g.ag=true; else g.nf=true; });
+    return Object.values(G).sort((a,b)=>a.t.localeCompare(b.t,"pt-BR",{numeric:true})); };
+  const aprs=agrupa(m=>m.fin&&m.apr), pends=agrupa(m=>!(m.fin&&m.apr));
+  const colsA=[["TANQUE / EQUIPAMENTO · APROVADOS",420,"l"],["RO",300,"c"],["VALOR APROVADO P1 (R$)",412,"r"]];
+  const colsP=[["TANQUE / EQUIPAMENTO · AINDA NÃO APROVADOS",420,"l"],["RO",200,"c"],["SITUAÇÃO",240,"c"],["VALOR P1 (R$)",272,"r"]];
+  let cols=colsA;
   const cv=document.createElement("canvas"), x=cv.getContext("2d"), cut=(t,w,f)=>{ x.font=f; t=String(t||""); if(x.measureText(t).width<=w) return t; while(t&&x.measureText(t+"…").width>w) t=t.slice(0,-1); return t+"…"; };
-  const HH=64, BX=6*RH, TH=34, tab=TH+Math.max(1,mcs.length)*RH+RH, H=HH+16+BX+24+tab+24;
+  const HH=64, BX=6*RH, TH=34, tabH=n=>TH+Math.max(1,n)*RH+RH, H=HH+16+BX+24+tabH(aprs.length)+24+tabH(pends.length)+24;
   cv.width=W*S; cv.height=H*S; x.scale(S,S);
   x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.fillStyle="#1F4E78"; x.fillRect(0,0,W,HH);
   x.fillStyle="#fff"; x.font="bold 24px "+FT; x.textAlign="left"; x.fillText(`RESUMO PARCIAL · ${bmTxt(bm)} (${mesBM(bm)})`,M,34);
@@ -1348,15 +1351,20 @@ function desenhaResumo(bm,R){
     if(v0!=null) x.fillText(brl(r2(v0)),M+bw-240,y+20); x.fillText(typeof v1==="string"?v1:brl(v1),M+bw-PAD,y+20);
     y+=RH; x.strokeStyle="#c9d3de"; x.lineWidth=1; x.beginPath(); x.moveTo(M,y+.5); x.lineTo(M+bw,y+.5); x.stroke(); });
   y+=RH; x.strokeStyle="#9fb1c4"; x.strokeRect(M+.5,HH+16.5,bw-1,6*RH-1);
-  y=HH+16+BX+24-RH+RH; let cx; const y0=y;
+  y=HH+16+BX+24; let cx;
   const cel=(t,i,yy,font,cor)=>{ const [,w,a]=cols[i]; x.font=font; x.fillStyle=cor||"#14212e"; x.textAlign=a==="c"?"center":a==="r"?"right":"left"; x.fillText(cut(t,w-2*PAD,font),a==="c"?cx+w/2:a==="r"?cx+w-PAD:cx+PAD,yy); cx+=w; };
-  x.fillStyle="#DDEBF7"; x.fillRect(M,y,larg,TH); cx=M; cols.forEach((c,i)=>cel(c[0],i,y+21,"bold 11px "+FT,"#1F4E78")); y+=TH;
-  if(!mcs.length){ x.fillStyle="#5b6876"; x.font="italic 14px "+FT; x.textAlign="left"; x.fillText("Nenhum tanque/equipamento aprovado neste BM.",M+PAD,y+20); y+=RH; }
-  mcs.forEach((g,i)=>{ if(i%2){ x.fillStyle="#f6f8fb"; x.fillRect(M,y,larg,RH); } cx=M; const F="14px "+FT;
-    cel(g.t,0,y+20,"bold "+F); cel(g.ro.join(", "),1,y+20,F); cel(fmt(g.v,2),2,y+20,"bold "+F,"#5a2d91");
-    y+=RH; x.strokeStyle="#c9d3de"; x.beginPath(); x.moveTo(M,y+.5); x.lineTo(M+larg,y+.5); x.stroke(); });
-  x.fillStyle="#E2EFDA"; x.fillRect(M,y,larg,RH); cx=M; ["TOTAL APROVADO","",fmt(A.ap,2)].forEach((t,i)=>cel(t,i,y+20,"bold 14px "+FT,i===2?"#5a2d91":null)); y+=RH;
-  x.strokeStyle="#9fb1c4"; x.strokeRect(M+.5,y0+.5,larg-1,y-y0-1);
+  const tabela=(cs,lista,vazio,linha,total,corH)=>{ cols=cs; const y0=y;
+    x.fillStyle=corH; x.fillRect(M,y,larg,TH); cx=M; cols.forEach((c,i)=>cel(c[0],i,y+21,"bold 11px "+FT,"#1F4E78")); y+=TH;
+    if(!lista.length){ x.fillStyle="#5b6876"; x.font="italic 14px "+FT; x.textAlign="left"; x.fillText(vazio,M+PAD,y+20); y+=RH; }
+    lista.forEach((g,i)=>{ if(i%2){ x.fillStyle="#f6f8fb"; x.fillRect(M,y,larg,RH); } cx=M; linha(g); y+=RH; x.strokeStyle="#c9d3de"; x.beginPath(); x.moveTo(M,y+.5); x.lineTo(M+larg,y+.5); x.stroke(); });
+    x.fillStyle="#E2EFDA"; x.fillRect(M,y,larg,RH); cx=M; total(); y+=RH;
+    x.strokeStyle="#9fb1c4"; x.strokeRect(M+.5,y0+.5,larg-1,y-y0-1); y+=24; };
+  const F="14px "+FT;
+  tabela(colsA,aprs,"Nenhum tanque/equipamento aprovado neste BM.",g=>{ cel(g.t,0,y+20,"bold "+F); cel(g.ro.join(", "),1,y+20,F); cel(fmt(g.v,2),2,y+20,"bold "+F,"#5a2d91"); },
+    ()=>["TOTAL APROVADO","",fmt(A.ap,2)].forEach((t,i)=>cel(t,i,y+20,"bold 14px "+FT,i===2?"#5a2d91":null)),"#efe7fb");
+  tabela(colsP,pends,"Todos os tanques/equipamentos deste BM estão aprovados.",g=>{ cel(g.t,0,y+20,"bold "+F); cel(g.ro.join(", "),1,y+20,F);
+      cel(g.ag&&g.nf?"AGUARDANDO / NÃO FINALIZADO":g.ag?"AGUARDANDO APROVAÇÃO":"NÃO FINALIZADO",2,y+20,"bold 12px "+FT,g.nf&&!g.ag?"#8a5a00":"#1d4f9e"); cel(fmt(g.v,2),3,y+20,"bold "+F); },
+    ()=>["TOTAL AINDA NÃO APROVADO","","",fmt(r2(A.ag+A.nf),2)].forEach((t,i)=>cel(t,i,y+20,"bold 14px "+FT)),"#fff4e0");
   return cv; }
 function dlgResumoImg(bm,rjPct){
   const R=resumoAcum(bm,rjPct);
