@@ -1331,9 +1331,9 @@ function resumoAcum(bm,rjPct){
   return {lin,tot,atual:lin.find(l=>l.b===bm)}; }
 function desenhaResumo(bm,R){
   const S=1.5, W=1180, M=24, FT="Arial, Helvetica, sans-serif", PAD=8, RH=30, A=R.atual||{p0:0,rj:0,ap:0,ag:0,nf:0,p1:0,nAp:0,nAg:0,nNf:0,pct:0}, k=1+A.rj;
-  const mcs=Object.values(MCS).filter(m=>m.bm===bm).sort((a,b)=>(a.fin&&a.apr?0:a.fin?1:2)-(b.fin&&b.apr?0:b.fin?1:2)||ordemMC(a,b));
-  const sit=m=>m.fin&&m.apr?["APROVADA"+(m.aprEm?" "+m.aprEm:""),"#5a2d91","#efe7fb"]:m.fin?["AGUARDANDO APROVAÇÃO","#1d4f9e",null]:["NÃO FINALIZADA","#8a5a00","#fff4e0"];
-  const cols=[["MC",90,"c"],["TQ",110,"c"],["SERVIÇO",470,"l"],["SITUAÇÃO",250,"c"],["VALOR P1 (R$)",212,"r"]];
+  const G={}; Object.values(MCS).filter(m=>m.bm===bm&&m.fin&&m.apr).forEach(m=>{ const t=tagDe(m)||"SEM TANQUE"; const g=G[t]||(G[t]={t,v:0,ro:[]}); g.v=r2(g.v+calcMC(m).total*k); const ro=roDe(m); if(!g.ro.includes(ro)) g.ro.push(ro); });
+  const mcs=Object.values(G).sort((a,b)=>a.t.localeCompare(b.t,"pt-BR",{numeric:true}));
+  const cols=[["TANQUE / EQUIPAMENTO",420,"l"],["RO",300,"c"],["VALOR APROVADO P1 (R$)",412,"r"]];
   const cv=document.createElement("canvas"), x=cv.getContext("2d"), cut=(t,w,f)=>{ x.font=f; t=String(t||""); if(x.measureText(t).width<=w) return t; while(t&&x.measureText(t+"…").width>w) t=t.slice(0,-1); return t+"…"; };
   const HH=64, BX=6*RH, TH=34, tab=TH+Math.max(1,mcs.length)*RH+RH, H=HH+16+BX+24+tab+24;
   cv.width=W*S; cv.height=H*S; x.scale(S,S);
@@ -1351,17 +1351,17 @@ function desenhaResumo(bm,R){
   y=HH+16+BX+24-RH+RH; let cx; const y0=y;
   const cel=(t,i,yy,font,cor)=>{ const [,w,a]=cols[i]; x.font=font; x.fillStyle=cor||"#14212e"; x.textAlign=a==="c"?"center":a==="r"?"right":"left"; x.fillText(cut(t,w-2*PAD,font),a==="c"?cx+w/2:a==="r"?cx+w-PAD:cx+PAD,yy); cx+=w; };
   x.fillStyle="#DDEBF7"; x.fillRect(M,y,larg,TH); cx=M; cols.forEach((c,i)=>cel(c[0],i,y+21,"bold 11px "+FT,"#1F4E78")); y+=TH;
-  if(!mcs.length){ x.fillStyle="#5b6876"; x.font="italic 14px "+FT; x.textAlign="left"; x.fillText("Nenhuma MC neste BM.",M+PAD,y+20); y+=RH; }
-  mcs.forEach(m=>{ const [st,cor,bg]=sit(m); if(bg){ x.fillStyle=bg; x.fillRect(M,y,larg,RH); } cx=M; const F="13px "+FT;
-    cel(mcTxt(m),0,y+20,"bold "+F); cel(tagDe(m),1,y+20,F); cel(String(m.servico||"").toUpperCase(),2,y+20,F); cel(st,3,y+20,"bold 12px "+FT,cor); cel(fmt(r2(calcMC(m).total*k),2),4,y+20,"bold "+F);
+  if(!mcs.length){ x.fillStyle="#5b6876"; x.font="italic 14px "+FT; x.textAlign="left"; x.fillText("Nenhum tanque/equipamento aprovado neste BM.",M+PAD,y+20); y+=RH; }
+  mcs.forEach((g,i)=>{ if(i%2){ x.fillStyle="#f6f8fb"; x.fillRect(M,y,larg,RH); } cx=M; const F="14px "+FT;
+    cel(g.t,0,y+20,"bold "+F); cel(g.ro.join(", "),1,y+20,F); cel(fmt(g.v,2),2,y+20,"bold "+F,"#5a2d91");
     y+=RH; x.strokeStyle="#c9d3de"; x.beginPath(); x.moveTo(M,y+.5); x.lineTo(M+larg,y+.5); x.stroke(); });
-  x.fillStyle="#E2EFDA"; x.fillRect(M,y,larg,RH); cx=M; ["TOTAL","","","",fmt(A.p1,2)].forEach((t,i)=>cel(t,i,y+20,"bold 14px "+FT)); y+=RH;
+  x.fillStyle="#E2EFDA"; x.fillRect(M,y,larg,RH); cx=M; ["TOTAL APROVADO","",fmt(A.ap,2)].forEach((t,i)=>cel(t,i,y+20,"bold 14px "+FT,i===2?"#5a2d91":null)); y+=RH;
   x.strokeStyle="#9fb1c4"; x.strokeRect(M+.5,y0+.5,larg-1,y-y0-1);
   return cv; }
 function dlgResumoImg(bm,rjPct){
   const R=resumoAcum(bm,rjPct);
   const d=dialogo(`<h3>Imagem do resumo parcial · ${bmTxt(bm)}</h3>
-    <p>Só o BM escolhido: aprovado, aguardando aprovação e não finalizado, e a lista das MCs. Reajuste deste BM: <b>${rjPct==null||isNaN(rjPct)?"0":fmt(rjPct,2)}%</b>.</p>
+    <p>Só o BM escolhido: aprovado, aguardando aprovação e não finalizado, e os tanques/equipamentos já aprovados. Reajuste deste BM: <b>${rjPct==null||isNaN(rjPct)?"0":fmt(rjPct,2)}%</b>.</p>
     <div class="prev" id="rPrev"></div>
     <div class="acts"><button type="button" id="rFecha">Fechar</button><button type="button" id="rCopia">Copiar imagem</button><button type="button" class="pri" id="rBaixa">Baixar PNG</button></div>`,true);
   let blob=null, url=null;
