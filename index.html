@@ -1341,9 +1341,9 @@ function desenhaResumo(bm,R){
   x.fillStyle="#fff"; x.font="bold 24px "+FT; x.textAlign="left"; x.fillText(`RESUMO PARCIAL · ${bmTxt(bm)} (${mesBM(bm)})`,M,34);
   const [ini,fim]=periodo(bm); x.font="13px "+FT; x.fillText(`Contrato ${CONTRATO} · período ${dbr(ini)} a ${dbr(fim)} · gerado em ${new Date().toLocaleDateString("pt-BR")}`,M,54);
   let y=HH+16; const larg=W-2*M, bw=larg;
-  x.fillStyle="#1F4E78"; x.fillRect(M,y,bw,RH); x.fillStyle="#fff"; x.font="bold 13px "+FT; x.textAlign="left"; x.fillText(`${bmTxt(bm)} · ${A.n||0} MC(s) · reajuste ${fmt(A.rj*100,2)}%`,M+PAD,y+20);
+  x.fillStyle="#1F4E78"; x.fillRect(M,y,bw,RH); x.fillStyle="#fff"; x.font="bold 13px "+FT; x.textAlign="left"; x.fillText(`${bmTxt(bm)} · reajuste ${fmt(A.rj*100,2)}%`,M+PAD,y+20);
   x.textAlign="right"; x.fillText("P0 (sem reajuste)",M+bw-240,y+20); x.fillText("P1 (com reajuste)",M+bw-PAD,y+20); y+=RH;
-  [[`Aprovado (${A.nAp} MC)`,A.ap/k,A.ap,"#efe7fb","#5a2d91",1],[`Aguardando aprovação (${A.nAg} MC)`,A.ag/k,A.ag],[`Não finalizado (${A.nNf} MC)`,A.nf/k,A.nf],["% aprovado do BM",null,fmt(A.pct*100,1)+"%"],["Total do BM",A.p0,A.p1,"#E2EFDA",null,1]].forEach(([r,v0,v1,bg,cor,bd])=>{
+  [["Aprovado",A.ap/k,A.ap,"#efe7fb","#5a2d91",1],["Aguardando aprovação",A.ag/k,A.ag],["Não finalizado",A.nf/k,A.nf],["% aprovado do BM",null,fmt(A.pct*100,1)+"%"],["Total do BM",A.p0,A.p1,"#E2EFDA",null,1]].forEach(([r,v0,v1,bg,cor,bd])=>{
     if(bg){ x.fillStyle=bg; x.fillRect(M,y,bw,RH); } x.fillStyle=cor||"#14212e"; x.font=(bd?"bold ":"")+"14px "+FT; x.textAlign="left"; x.fillText(r,M+PAD,y+20); x.textAlign="right";
     if(v0!=null) x.fillText(brl(r2(v0)),M+bw-240,y+20); x.fillText(typeof v1==="string"?v1:brl(v1),M+bw-PAD,y+20);
     y+=RH; x.strokeStyle="#c9d3de"; x.lineWidth=1; x.beginPath(); x.moveTo(M,y+.5); x.lineTo(M+bw,y+.5); x.stroke(); });
