@@ -1312,11 +1312,61 @@ $("#bCtrl").addEventListener("click",()=>{
     <div class="resumo"><b>${fin.length}</b> MC(s) finalizada(s), somando <b>${brl(tot)}</b> (P0).${falta?`<br><b>${falta}</b> MC(s) ainda não finalizada(s): ficam de fora e aparecem na aba FALTAM FINALIZAR.`:""}</div>
     <div class="lin"><label class="f">Reajuste do mês (%)<input id="dRj" inputmode="decimal" placeholder="ex.: 6,74" value="${esc(lsGet("mc_reaj_"+bm)||"")}"></label></div>
     <p>O reajuste muda a cada mês. Ele vai para uma célula amarela da aba RO(SAMC) e pode ser trocado lá depois; o total P1 recalcula sozinho.</p>
-    <div class="acts"><button type="button" id="dNao">Cancelar</button><button type="button" class="pri" id="dSim" ${fin.length?"":"disabled"}>Baixar planilha</button></div>`);
+    <div class="acts"><button type="button" id="dNao">Cancelar</button><button type="button" id="dImg">Imagem do resumo</button><button type="button" class="pri" id="dSim" ${fin.length?"":"disabled"}>Baixar planilha</button></div>`);
   d.querySelector("#dNao").onclick=fechaDlg;
   d.querySelector("#dSim").onclick=async()=>{ const v=d.querySelector("#dRj").value.trim(); lsSet("mc_reaj_"+bm,v); fechaDlg(); await baixarControle(bm,num(v.replace("%",""))); };
+  d.querySelector("#dImg").onclick=()=>{ const v=d.querySelector("#dRj").value.trim(); lsSet("mc_reaj_"+bm,v); fechaDlg(); dlgResumoImg(bm,num(v.replace("%",""))); };
   d.querySelector("#dRj").focus();
 });
+
+/* resumo acumulado dos BMs e parcial do BM atual (mesma conta da aba ACUMULADO DOS BMs) */
+const VALOR_CONTRATO=184448770.25;
+function resumoAcum(bm,rjPct){
+  const bms=[...new Set(Object.values(MCS).map(m=>m.bm))].filter(b=>b<=bm).sort((a,b)=>a-b);
+  const lin=bms.map(b=>{ const ms=Object.values(MCS).filter(m=>m.bm===b), sm=f=>r2(ms.filter(f).reduce((x,m)=>x+calcMC(m).total,0));
+    const rs=b===bm?rjPct:num(String(lsGet("mc_reaj_"+b)||"").replace("%","")); const rj=rs==null||isNaN(rs)?0:rs/100, k=v=>r2(v*(1+rj));
+    const p0=sm(()=>true), ap=k(sm(m=>m.fin&&m.apr)), ag=k(sm(m=>m.fin&&!m.apr)), nf=k(sm(m=>!m.fin)), p1=k(p0);
+    return {b,mes:mesBM(b),n:ms.length,nAp:ms.filter(m=>m.fin&&m.apr).length,nAg:ms.filter(m=>m.fin&&!m.apr).length,nNf:ms.filter(m=>!m.fin).length,p0,rj,p1,ap,ag,nf,pct:p1?ap/p1:0}; });
+  const T=k=>r2(lin.reduce((s,l)=>s+l[k],0)); const tot={n:lin.reduce((s,l)=>s+l.n,0),p0:T("p0"),p1:T("p1"),ap:T("ap"),ag:T("ag"),nf:T("nf")}; tot.pct=tot.p1?tot.ap/tot.p1:0;
+  return {lin,tot,atual:lin.find(l=>l.b===bm)}; }
+function desenhaResumo(bm,R){
+  const S=1.5, W=1180, M=24, FT="Arial, Helvetica, sans-serif", PAD=8, RH=30;
+  const cols=[["BM",76,"c"],["MÊS",118,"c"],["Nº MCs",60,"c"],["MEDIDO P0",130,"r"],["REAJUSTE",80,"r"],["MEDIDO P1",130,"r"],["APROVADO P1",132,"r"],["AGUARDANDO APROV. P1",176,"r"],["NÃO FINALIZADO P1",142,"r"],["% APROV.",88,"r"]];
+  const HH=64, TH=34, tab=TH+R.lin.length*RH+RH, BX=6*RH, H=HH+16+tab+24+BX+40;
+  const cv=document.createElement("canvas"), x=cv.getContext("2d"); cv.width=W*S; cv.height=H*S; x.scale(S,S);
+  x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.fillStyle="#1F4E78"; x.fillRect(0,0,W,HH);
+  x.fillStyle="#fff"; x.font="bold 24px "+FT; x.textAlign="left"; x.fillText(`RESUMO DA MEDIÇÃO · ${bmTxt(bm)} PARCIAL E ACUMULADO`,M,34);
+  x.font="13px "+FT; x.fillText(`Contrato ${CONTRATO} · gerado em ${new Date().toLocaleDateString("pt-BR")} · aprovado = MCs marcadas "Aprovada" no site`,M,54);
+  const larg=W-2*M; let y=HH+16, cx;
+  const cel=(t,i,yy,font,cor)=>{ const [,w,a]=cols[i]; x.font=font; x.fillStyle=cor||"#14212e"; x.textAlign=a==="c"?"center":a==="r"?"right":"left"; x.fillText(t,a==="c"?cx+w/2:a==="r"?cx+w-PAD:cx+PAD,yy); cx+=w; };
+  x.fillStyle="#DDEBF7"; x.fillRect(M,y,larg,TH); cx=M; cols.forEach((c,i)=>cel(c[0],i,y+21,"bold 11px "+FT,"#1F4E78")); y+=TH;
+  x.strokeStyle="#c9d3de"; x.lineWidth=1;
+  const row=(v,bg,bold)=>{ if(bg){ x.fillStyle=bg; x.fillRect(M,y,larg,RH); } cx=M; const F=(bold?"bold ":"")+"13px "+FT;
+    v.forEach((t,i)=>cel(t,i,y+20,i===6?"bold 13px "+FT:F,i===6?"#5a2d91":null)); y+=RH; x.beginPath(); x.moveTo(M,y+.5); x.lineTo(M+larg,y+.5); x.stroke(); };
+  R.lin.forEach((l,k)=>row([bmTxt(l.b),l.mes,String(l.n),fmt(l.p0,2),fmt(l.rj*100,2)+"%",fmt(l.p1,2),fmt(l.ap,2),fmt(l.ag,2),fmt(l.nf,2),fmt(l.pct*100,1)+"%"],l.b===bm?"#fff8e1":k%2?"#f6f8fb":null));
+  const t=R.tot; row(["TOTAL","",String(t.n),fmt(t.p0,2),"",fmt(t.p1,2),fmt(t.ap,2),fmt(t.ag,2),fmt(t.nf,2),fmt(t.pct*100,1)+"%"],"#E2EFDA",true);
+  x.strokeStyle="#9fb1c4"; x.strokeRect(M+.5,HH+16.5,larg-1,tab-1);
+  y+=24; const bw=(larg-24)/2;
+  const caixa=(x0,tit,linhas)=>{ let yy=y; x.fillStyle="#1F4E78"; x.fillRect(x0,yy,bw,RH); x.fillStyle="#fff"; x.font="bold 13px "+FT; x.textAlign="left"; x.fillText(tit,x0+PAD,yy+20); yy+=RH;
+    linhas.forEach(([r,v,bg,cor,b])=>{ if(bg){ x.fillStyle=bg; x.fillRect(x0,yy,bw,RH); } x.fillStyle=cor||"#14212e"; x.font=(b?"bold ":"")+"13px "+FT; x.textAlign="left"; x.fillText(r,x0+PAD,yy+20); x.textAlign="right"; x.fillText(v,x0+bw-PAD,yy+20);
+      yy+=RH; x.strokeStyle="#c9d3de"; x.beginPath(); x.moveTo(x0,yy+.5); x.lineTo(x0+bw,yy+.5); x.stroke(); });
+    x.strokeStyle="#9fb1c4"; x.strokeRect(x0+.5,y+.5,bw-1,yy-y-1); };
+  const A=R.atual||{ap:0,ag:0,nf:0,p1:0,nAp:0,nAg:0,nNf:0,pct:0};
+  caixa(M,`${bmTxt(bm)} · PARCIAL (P1)`,[[`Aprovado (${A.nAp} MC)`,brl(A.ap),"#efe7fb","#5a2d91",1],[`Aguardando aprovação (${A.nAg} MC)`,brl(A.ag)],[`Não finalizado (${A.nNf} MC)`,brl(A.nf)],["% aprovado do BM",fmt(A.pct*100,1)+"%"],["Total do BM P1",brl(A.p1),"#E2EFDA",null,1]]);
+  caixa(M+bw+24,"SITUAÇÃO DO CONTRATO (P0)",[["Valor contratual (serviços)",brl(VALOR_CONTRATO)],["Medido acumulado P0",brl(t.p0)],["% do contrato medido",fmt(t.p0/VALOR_CONTRATO*100,2)+"%"],["Aprovado acumulado P1",brl(t.ap),"#efe7fb","#5a2d91",1],["Saldo contratual P0",brl(r2(VALOR_CONTRATO-t.p0)),"#E2EFDA",null,1]]);
+  return cv; }
+function dlgResumoImg(bm,rjPct){
+  const R=resumoAcum(bm,rjPct);
+  const d=dialogo(`<h3>Imagem do resumo · ${bmTxt(bm)} parcial e acumulado</h3>
+    <p>Mesmos valores da aba ACUMULADO DOS BMs da planilha de controle. Reajuste deste BM: <b>${rjPct==null||isNaN(rjPct)?"0":fmt(rjPct,2)}%</b>.</p>
+    <div class="prev" id="rPrev"></div>
+    <div class="acts"><button type="button" id="rFecha">Fechar</button><button type="button" id="rCopia">Copiar imagem</button><button type="button" class="pri" id="rBaixa">Baixar PNG</button></div>`,true);
+  let blob=null, url=null;
+  (async()=>{ const cv=desenhaResumo(bm,R); blob=await new Promise(ok=>cv.toBlob(ok,"image/png")); url=URL.createObjectURL(blob); d.querySelector("#rPrev").innerHTML=`<img alt="Resumo da medição ${bmTxt(bm)}" src="${url}">`; })();
+  d.querySelector("#rFecha").onclick=()=>{ if(url) URL.revokeObjectURL(url); fechaDlg(); };
+  d.querySelector("#rBaixa").onclick=()=>{ if(blob) salvaArquivo(blob,`RESUMO DA MEDICAO_${bmTxt(bm)}.png`); };
+  d.querySelector("#rCopia").onclick=async()=>{ try{ await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); toast("Imagem copiada. Cole no e-mail ou WhatsApp."); }catch(e){ toast("Este navegador não deixa copiar imagem. Use Baixar PNG."); } };
+}
 
 async function baixarControle(bm, rjPct){
   if(typeof ExcelJS==="undefined"){ toast("A biblioteca de planilhas não carregou. Recarregue a página."); return; }
