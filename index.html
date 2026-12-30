@@ -1348,7 +1348,7 @@ function desenhaResumo(bm,R){
   cv.width=W*S; cv.height=H*S; x.scale(S,S);
   x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.fillStyle="#1F4E78"; x.fillRect(0,0,W,HH);
   x.fillStyle="#fff"; x.font="bold 24px "+FT; x.textAlign="left"; x.fillText(`RESUMO PARCIAL · ${bmTxt(bm)} (${mesBM(bm)})`,M,34);
-  const [ini,fim]=periodo(bm); x.font="13px "+FT; x.fillText(`Contrato ${CONTRATO} · período ${dbr(ini)} a ${dbr(fim)} · gerado em ${new Date().toLocaleDateString("pt-BR")}`,M,54);
+  const [ini,fim]=periodo(bm); x.font="13px "+FT; x.fillText(`Contrato ${CONTRATO} · período ${dbr(ini)} a ${dbr(fim)}`,M,54);
   let y=HH+16; const larg=W-2*M, bw=larg;
   x.fillStyle="#1F4E78"; x.fillRect(M,y,bw,RH); x.fillStyle="#fff"; x.font="bold 13px "+FT; x.textAlign="left"; x.fillText(`${bmTxt(bm)} · reajuste ${fmt(A.rj*100,2)}%`,M+PAD,y+20);
   x.textAlign="right"; x.fillText("P0 (sem reajuste)",M+bw-240,y+20); x.fillText("P1 (com reajuste)",M+bw-PAD,y+20); y+=RH;
