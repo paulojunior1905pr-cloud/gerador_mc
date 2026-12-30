@@ -380,9 +380,15 @@ input[readonly],.ro{background:transparent;border-color:transparent;box-shadow:n
   .kpis,.wrap{margin-left:0}.kpis{padding:16px 16px 0;gap:10px}.wrap{padding:16px}
   .kpi{padding:10px 12px;gap:10px}.kpi .ic{width:34px;height:34px;font-size:13px}.kpi b{font-size:15px}.kpi small{font-size:10.5px}
 }
-.dlrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dlrow{display:flex;flex-direction:column;gap:6px}
+.dlgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .dlrow small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-right:4px}
-.dlrow button{position:relative;width:38px;height:34px;min-height:0;padding:0;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;flex:none}
+.dlrow button{position:relative;width:100%;height:auto;min-height:0;padding:9px 2px 7px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:10px;background:var(--panel);border:1px solid color-mix(in srgb,var(--muted) 25%,transparent);transition:transform .12s,box-shadow .12s,border-color .12s}
+.dlrow button .ic{display:flex;width:34px;height:34px;border-radius:9px;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
+.dlrow button .lb{font-size:11px;font-weight:600;color:var(--muted)}
+.dlrow button:hover{border-color:var(--c);box-shadow:0 2px 8px color-mix(in srgb,var(--c) 22%,transparent);transform:translateY(-1px)}
+.dlrow button:hover .lb{color:var(--c)}
+#bBM{--c:#1e8e4f}#bBMpdf{--c:#d13c32}#bCtrl{--c:#2f6fd6}#bImgTq{--c:#7b3fc4}
 .dlrow button::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#14212e;color:#fff;font-size:12px;font-weight:400;padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:20}
 .dlrow button:hover::after,.dlrow button:focus-visible::after{opacity:1}
 .dlrow button:last-child::after{left:auto;right:0;transform:none}
@@ -422,12 +428,12 @@ input[readonly],.ro{background:transparent;border-color:transparent;box-shadow:n
     <div class="listtot" id="listTot" hidden></div>
     <div class="mclist" id="list"><div class="empty">Carregando as MCs salvas…</div></div>
     <label class="f oriw">Página do Excel<select class="selOri"><option value="portrait">Vertical (em pé)</option><option value="landscape">Horizontal (deitada)</option></select></label>
-    <div class="dlrow"><small>Baixar</small>
-      <button type="button" id="bBM" data-tip="Todas as MCs deste BM (.xlsx)" aria-label="Baixar todas as MCs deste BM em Excel">📊</button>
-      <button type="button" id="bBMpdf" data-tip="Todas as MCs deste BM (PDF)" aria-label="Baixar todas as MCs deste BM em PDF">📄</button>
-      <button type="button" id="bCtrl" data-tip="Controle da medição (.xlsx)" aria-label="Baixar o controle da medição">🧾</button>
-      <button type="button" id="bImgTq" data-tip="Imagem dos itens de um tanque" aria-label="Imagem dos itens de um tanque">🖼</button>
-    </div>
+    <div class="dlrow"><small>Baixar</small><div class="dlgrid">
+      <button type="button" id="bBM" data-tip="Todas as MCs deste BM (.xlsx)" aria-label="Baixar todas as MCs deste BM em Excel"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9.5 12.5l5 5M14.5 12.5l-5 5"/></svg></span><span class="lb">Excel</span></button>
+      <button type="button" id="bBMpdf" data-tip="Todas as MCs deste BM (PDF)" aria-label="Baixar todas as MCs deste BM em PDF"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span><span class="lb">PDF</span></button>
+      <button type="button" id="bCtrl" data-tip="Controle da medição (.xlsx)" aria-label="Baixar o controle da medição"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="M15.5 16.5l1.2 1.2 2.3-2.4"/></svg></span><span class="lb">Controle</span></button>
+      <button type="button" id="bImgTq" data-tip="Imagem dos itens de um tanque" aria-label="Imagem dos itens de um tanque"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg></span><span class="lb">Tanque</span></button>
+    </div></div>
     <p class="hint">Cada MC vira uma aba, com fórmulas e fotos, no padrão do contrato.</p>
   </aside>
   <main id="ed"></main>
