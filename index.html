@@ -1564,13 +1564,19 @@ $("#bImgTq").addEventListener("click",()=>{
     <div class="resumo" id="iRes"></div><div class="prev" id="iPrev"></div>
     <div class="acts"><button type="button" id="iFecha">Fechar</button><button type="button" id="iCopia">Copiar imagem</button><button type="button" class="pri" id="iBaixa">Baixar imagem</button></div>`,true);
   let blob=null, nome="", url=null;
-  const gera=async()=>{ const tq=d.querySelector("#iTq").value, bv=d.querySelector("#iBm").value, bm=bv===""?null:+bv, so=d.querySelector("#iFin").checked;
+  const tqsDoBM=()=>{ const bv=d.querySelector("#iBm").value, bm=bv===""?null:+bv, sel=d.querySelector("#iTq"), atual=sel.value||sug;
+    const ts=bm==null?tags:[...new Set(Object.values(MCS).filter(m=>m.bm===bm).map(tagDe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR",{numeric:true}));
+    sel.innerHTML=ts.length?ts.map(t=>opt(t,t,ts.includes(atual)?atual:ts[0])).join(""):`<option value="">Nenhum tanque neste BM</option>`; };
+  const gera=async()=>{ const tq=d.querySelector("#iTq").value;
+    if(!tq){ d.querySelector("#iRes").innerHTML="Nenhuma MC com tanque neste BM."; d.querySelector("#iPrev").innerHTML=""; blob=null; return; }
+    const bv=d.querySelector("#iBm").value, bm=bv===""?null:+bv, so=d.querySelector("#iFin").checked;
     const R=itensDoTanque(tq,bm,so);
     d.querySelector("#iRes").innerHTML=`<b>${R.itens.length}</b> item(ns) em <b>${R.usadas.length}</b> MC(s), total <b>${brl(R.total)}</b>.`+(R.fora?` ${R.fora} MC(s) não finalizada(s) ficaram de fora.`:"");
     const cv=desenhaTanque(tq,bm,so,R); blob=await new Promise(ok=>cv.toBlob(ok,"image/png"));
     if(url) URL.revokeObjectURL(url); url=URL.createObjectURL(blob); d.querySelector("#iPrev").innerHTML=`<img alt="Itens cobrados no ${esc(tq)}" src="${url}">`;
     nome=`ITENS COBRADOS_${tq}_${bm==null?"TODOS OS BMs":bmTxt(bm)}.png`; };
-  ["#iTq","#iBm","#iFin"].forEach(s=>d.querySelector(s).addEventListener("change",gera)); gera();
+  d.querySelector("#iBm").addEventListener("change",tqsDoBM);
+  ["#iTq","#iBm","#iFin"].forEach(s=>d.querySelector(s).addEventListener("change",gera)); tqsDoBM(); gera();
   d.querySelector("#iFecha").onclick=fechaDlg;
   d.querySelector("#iBaixa").onclick=()=>{ if(blob) salvaArquivo(blob,nome); };
   d.querySelector("#iCopia").onclick=async()=>{ try{ await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); toast("Imagem copiada. Cole no e-mail ou WhatsApp."); }catch(e){ toast("Este navegador não deixa copiar imagem. Use Baixar imagem."); } };
