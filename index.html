@@ -195,8 +195,11 @@ aside{display:flex;flex-direction:column;gap:10px;min-width:0}
 main{display:flex;flex-direction:column;gap:14px;min-width:0}
 section.blk{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
 .blk h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+@media (min-width:701px){.blk h2:has(.limpar){flex-wrap:nowrap}.blk h2:has(.limpar) small{flex:1;min-width:0}}
 .blk h2 .num{font-family:var(--f-mono);color:var(--accent)}
 .fnome{display:block;width:100%;margin-top:4px;font-size:12px;padding:3px 6px}
+.limpar{min-height:0;font-size:11px;font-weight:500;padding:3px 10px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;cursor:pointer}
+.limpar:hover:not(:disabled){color:var(--bad);border-color:var(--bad)}
 .blk h2 .limpar{margin-left:auto;align-self:center;min-height:0;font-size:11px;font-weight:500;text-transform:none;letter-spacing:0;padding:3px 10px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;cursor:pointer}
 .blk h2 .limpar:hover:not(:disabled){color:var(--bad);border-color:var(--bad)}
 .toast button{margin-left:12px;background:transparent;border:1px solid currentColor;color:inherit;border-radius:6px;padding:2px 10px;font-weight:600;cursor:pointer}
@@ -274,6 +277,8 @@ select.tprev option:not(.rev){color:var(--ink);background:var(--panel);font-weig
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--panel);
   padding:8px 14px;border-radius:6px;font-size:13px;z-index:20;max-width:calc(100% - 32px)}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+#bDel{font-size:14px;color:var(--bad);border-color:var(--bad);background:transparent}#bDel:hover{background:var(--bad);color:#fff}
+#bDelSim{background:var(--bad);border-color:var(--bad);color:#fff}#bDelSim:hover{filter:brightness(.9)}
 @media (prefers-reduced-motion:no-preference){.mcrow{transition:border-color .15s}}
 
 /* ===== Layout "corporativo com indicadores": barra lateral escura com índice das seções + indicadores no topo ===== */
@@ -333,6 +338,9 @@ button.samcbt{background:#2f6fd6;border-color:#2f6fd6;color:#fff}
 .finbar b{font-weight:600}
 button.finok{background:#2e9e57;border-color:#2e9e57;color:#fff}
 button.pendbt{background:#d32f2f;border-color:#d32f2f;color:#fff}
+#bFin:not(.finok){background:var(--panel);color:#2e9e57;border-color:#2e9e57}
+#bSamc:not(.samcbt){background:var(--panel);color:#2f6fd6;border-color:#2f6fd6}
+#bApr:not(.aprbt){background:var(--panel)!important;color:#7b3fc4!important;border-color:#7b3fc4!important}
 button.pendbt:hover{border-color:#a31515;background:#b71c1c}
 .finbar .acts{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
 .pendbox{flex-basis:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px;padding:10px 12px;border-radius:8px;background:#fdecea;border:1px solid #d32f2f;color:#8e1b1b}
@@ -976,7 +984,7 @@ function htmlGrade(m){
       ${its.map(([it,i])=>`<td class="c">${usaDemao(it.item)?inp(`an${r}_d${i}`,`data-an="${r}" data-ad="${i}"`,l.d[i],"–","sm num"):`<input type="checkbox" id="an${r}_d${i}" data-an="${r}" data-ad="${i}" ${parseInt(l.d[i])>0?"checked":""} aria-label="Esta linha entra no item ${esc(it.item)}">`}</td>`).join("")}
       <td><button class="ghost" data-del-an="${r}" aria-label="Remover linha da grade">✕</button></td></tr>`).join("")}
     </tbody></table></div>
-    <div class="row" style="margin-top:8px"><button id="bAnAdd">+ Linha de anéis</button><button id="bAnExtra">+ Área extra (ZTAs, remendos…)</button><button id="bAnCv">+ Contraventamento</button><button id="bAnDf">+ Chapa defletora</button><button id="bAnDa">+ Altura da chapa defletora</button>
+    <div class="row" style="margin-top:8px"><span class="hint" style="margin:0">Incluir:</span><button id="bAnAdd">+ Linha de anéis</button><button id="bAnExtra">+ Área extra (ZTAs, remendos…)</button><button id="bAnCv">+ Contraventamento</button><button id="bAnDf">+ Chapa defletora</button><button id="bAnDa">+ Altura da chapa defletora</button>
     <span class="hint">Altura do anel em branco = altura total ÷ nº de anéis. Quando um anel tem 2 demãos num item, a 2ª demão vira uma linha própria na memória.</span></div>`
     :`<p class="hint">Escolha os itens da PPU na seção 1 para montar a grade.</p>`}
   </div>`;
@@ -1059,7 +1067,7 @@ function renderEditor(){
       <td><select id="mt_${i}" data-it="${i}" data-f="metodo">${METODOS.map(x=>opt(x[0],x[2],it.metodo)).join("")}</select></td>
       <td class="r"><span class="out" id="o_pa${i}"></span></td>
       <td class="c">${itemNaGrade(m,i)?`<span class="base" title="As demãos deste item estão no quadro (anéis/teto)">na grade</span>`:m.elems.some(e=>e.fl[i]&&e.dm&&parseInt(e.dm[i])>1)?`<span class="base" title="As demãos deste item estão em cada linha da memória">por linha</span>`:!it.item||usaDemao(it.item)?`<input id="dm_${i}" class="sm num" data-it="${i}" data-f="demaos" inputmode="numeric" value="${esc(it.demaos)}" placeholder="1">`:`<span class="base">${esc(baseMed(it.item))}</span>`}</td>
-      <td class="c">${it.item?`<button class="ghost" data-limpa-it="${i}" title="Tira o item desta linha e desmarca as caixinhas dele na memória">Limpar</button>`:""}</td></tr>`).join("")}
+      <td class="c">${it.item?`<button type="button" class="limpar" data-limpa-it="${i}" title="Tira o item desta linha e desmarca as caixinhas dele na memória">Limpar</button>`:""}</td></tr>`).join("")}
     </tbody></table></div>
     <div class="crit" id="o_crit" style="margin-top:10px"></div>
   </section>
@@ -1102,7 +1110,7 @@ function renderEditor(){
   </section>
 
   <section class="blk"><div class="row" style="justify-content:space-between">
-    <div class="row"><label class="f oriw">Página do Excel<select class="selOri"><option value="portrait">Vertical (em pé)</option><option value="landscape">Horizontal (deitada)</option></select></label><button class="pri" id="bXls">Baixar a MC (.xlsx)</button><button class="pri" id="bPdf">Baixar a MC (PDF)</button><button id="bProx">Copiar para o próximo BM</button><button id="bDup">Duplicar</button></div>
+    <div class="row"><label class="f oriw">Página do Excel<select class="selOri"><option value="portrait">Vertical (em pé)</option><option value="landscape">Horizontal (deitada)</option></select></label><button class="pri" id="bXls">Baixar MC (Excel)</button><button class="pri" id="bPdf">Baixar MC (PDF)</button><button id="bProx">Copiar para o próximo BM</button><button id="bDup">Duplicar</button></div>
     <div class="confirm" id="delBox"><button id="bDel">Excluir MC</button></div></div>
   </section>`;
   renderEtapas(); renderFotos(); renderPrints(); updateOut(); syncOri(); navSecoes(); aplicaTrava();
@@ -1127,13 +1135,13 @@ function renderEtapas(){
 }
 function renderFotos(){ kpis();
   const box=$("#photos"); if(!box) return;
-  box.innerHTML=cur.fotos.map((f,k)=>`<div class="ph"><img src="${esc(fotoSrc(f)||"")}" data-fsrc="${k}" alt="${esc(f.legenda||"Foto "+(k+1))}" loading="lazy"><input id="ft${k}" data-ft="${k}" value="${esc(f.legenda)}" placeholder="Legenda da foto ${k+1}"><button class="ghost rm" data-del-ft="${k}">Remover</button></div>`).join("");
+  box.innerHTML=cur.fotos.map((f,k)=>`<div class="ph"><img src="${esc(fotoSrc(f)||"")}" data-fsrc="${k}" alt="${esc(f.legenda||"Foto "+(k+1))}" loading="lazy"><input id="ft${k}" data-ft="${k}" value="${esc(f.legenda)}" placeholder="Legenda da foto ${k+1}"><button class="ghost rm" data-del-ft="${k}">✕ Remover</button></div>`).join("");
   cur.fotos.forEach((f,k)=>{ if(f.db && !FOTOS[f.id]) carregaFotoDb(f.id).then(u=>{ const im=box.querySelector(`img[data-fsrc="${k}"]`); if(u&&im) im.src=u; }); });
   const msg=$("#fotoMsg"); if(!db && !assets && !msg.classList.contains("err")) msg.textContent="Sem conexão: as fotos não ficarão salvas agora.";
   aplicaTrava();
 }
 function renderPrints(){ const box=$("#prints"); if(!box||!cur) return; const ps=cur.prints||[];
-  box.innerHTML=ps.map((f,k)=>`<div class="pr"><img src="${esc(fotoSrc(f)||"")}" data-psrc="${k}" alt="Print do cálculo ${k+1}"><button class="ghost rm" data-del-pr="${k}">Remover print</button></div>`).join("");
+  box.innerHTML=ps.map((f,k)=>`<div class="pr"><img src="${esc(fotoSrc(f)||"")}" data-psrc="${k}" alt="Print do cálculo ${k+1}"><button class="ghost rm" data-del-pr="${k}">✕ Remover</button></div>`).join("");
   ps.forEach((f,k)=>{ if(f.db && !FOTOS[f.id]) carregaFotoDb(f.id).then(u=>{ const im=box.querySelector(`img[data-psrc="${k}"]`); if(u&&im) im.src=u; }); });
   aplicaTrava(); }
 function fotoSrc(f){ return f.db ? FOTOS[f.id] : f.url; }
@@ -1377,12 +1385,12 @@ function dlgResumoImg(bm,rjPct){
   const d=dialogo(`<h3>Imagem do resumo parcial · ${bmTxt(bm)}</h3>
     <p>Só o BM escolhido: aprovado, aguardando aprovação e não finalizado, e os tanques/equipamentos já aprovados. Reajuste deste BM: <b>${rjPct==null||isNaN(rjPct)?"0":fmt(rjPct,2)}%</b>.</p>
     <div class="prev" id="rPrev"></div>
-    <div class="acts"><button type="button" id="rFecha">Fechar</button><button type="button" id="rCopia">Copiar imagem</button><button type="button" class="pri" id="rBaixa">Baixar PNG</button></div>`,true);
+    <div class="acts"><button type="button" id="rFecha">Fechar</button><button type="button" id="rCopia">Copiar imagem</button><button type="button" class="pri" id="rBaixa">Baixar imagem</button></div>`,true);
   let blob=null, url=null;
   (async()=>{ const cv=desenhaResumo(bm,R); blob=await new Promise(ok=>cv.toBlob(ok,"image/png")); url=URL.createObjectURL(blob); d.querySelector("#rPrev").innerHTML=`<img alt="Resumo da medição ${bmTxt(bm)}" src="${url}">`; })();
   d.querySelector("#rFecha").onclick=()=>{ if(url) URL.revokeObjectURL(url); fechaDlg(); };
   d.querySelector("#rBaixa").onclick=()=>{ if(blob) salvaArquivo(blob,`RESUMO DA MEDICAO_${bmTxt(bm)}.png`); };
-  d.querySelector("#rCopia").onclick=async()=>{ try{ await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); toast("Imagem copiada. Cole no e-mail ou WhatsApp."); }catch(e){ toast("Este navegador não deixa copiar imagem. Use Baixar PNG."); } };
+  d.querySelector("#rCopia").onclick=async()=>{ try{ await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); toast("Imagem copiada. Cole no e-mail ou WhatsApp."); }catch(e){ toast("Este navegador não deixa copiar imagem. Use Baixar imagem."); } };
 }
 
 async function baixarControle(bm, rjPct){
@@ -1554,7 +1562,7 @@ $("#bImgTq").addEventListener("click",()=>{
       <label class="f">Período<select id="iBm"><option value="">Todos os BMs (acumulado)</option>${bms.map(b=>`<option value="${b}" ${b===filtroBM?"selected":""}>${bmTxt(b)} (${mesBM(b)})</option>`).join("")}</select></label></div>
     <label class="chk"><input type="checkbox" id="iFin" checked> Só MCs finalizadas</label>
     <div class="resumo" id="iRes"></div><div class="prev" id="iPrev"></div>
-    <div class="acts"><button type="button" id="iFecha">Fechar</button><button type="button" id="iCopia">Copiar imagem</button><button type="button" class="pri" id="iBaixa">Baixar PNG</button></div>`,true);
+    <div class="acts"><button type="button" id="iFecha">Fechar</button><button type="button" id="iCopia">Copiar imagem</button><button type="button" class="pri" id="iBaixa">Baixar imagem</button></div>`,true);
   let blob=null, nome="", url=null;
   const gera=async()=>{ const tq=d.querySelector("#iTq").value, bv=d.querySelector("#iBm").value, bm=bv===""?null:+bv, so=d.querySelector("#iFin").checked;
     const R=itensDoTanque(tq,bm,so);
@@ -1565,7 +1573,7 @@ $("#bImgTq").addEventListener("click",()=>{
   ["#iTq","#iBm","#iFin"].forEach(s=>d.querySelector(s).addEventListener("change",gera)); gera();
   d.querySelector("#iFecha").onclick=fechaDlg;
   d.querySelector("#iBaixa").onclick=()=>{ if(blob) salvaArquivo(blob,nome); };
-  d.querySelector("#iCopia").onclick=async()=>{ try{ await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); toast("Imagem copiada. Cole no e-mail ou WhatsApp."); }catch(e){ toast("Este navegador não deixa copiar imagem. Use Baixar PNG."); } };
+  d.querySelector("#iCopia").onclick=async()=>{ try{ await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); toast("Imagem copiada. Cole no e-mail ou WhatsApp."); }catch(e){ toast("Este navegador não deixa copiar imagem. Use Baixar imagem."); } };
 });
 async function fotoBuf(f){
   if(BLOBS[f.id]) return await BLOBS[f.id].arrayBuffer();
